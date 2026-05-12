@@ -1,0 +1,13 @@
+.env
+*.pyc
+__pycache__/
+venv/
+node_modules/
+.DS_Store
+memory.db
+memory.db-shm
+memory.db-wal
+*.log
+heartbeat_log.json
+credentials/
+signed-documents/
