@@ -75,7 +75,7 @@ Accounting / finance stack:
 - [TODO]
 
 CRM:
-- Nutshell CRM
+- HubSpot CRM
 
 ---
 
@@ -99,7 +99,7 @@ Internal structure:
 ## Stack
 
 Known tools/platforms:
-- Nutshell CRM
+- HubSpot CRM
 - LinkedIn
 - EDM marketing workflows
 

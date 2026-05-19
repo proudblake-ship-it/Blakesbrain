@@ -51,7 +51,7 @@ Detailed pipeline:
 - LinkedIn and thought leadership direction
 - Specification-driven engagement
 - Proprietary system development
-- CRM simplicity through Nutshell
+- HubSpot CRM
 
 ---
 

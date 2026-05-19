@@ -76,15 +76,15 @@ Strong focus on:
 - Specification-focused communication
 - Architect-targeted campaigns
 
-Previously developed: CRM evaluation (Nutshell, HubSpot, Monday CRM, Notion), EDM campaign structures, architectural project writeups, product launch campaigns, technical blog strategies.
+Previously developed: EDM campaign structures, architectural project writeups, product launch campaigns, technical blog strategies.
 
 ---
 
 ## CRM & Systems
 
-Current CRM: **Nutshell CRM**
+Current CRM: **HubSpot**
 
-Chosen for simplicity, ease of use, existing setup maturity, fast adoption, and practical usability. Blake values systems that reduce friction, increase speed, improve execution quality, and do not overcomplicate workflows.
+Blake values systems that reduce friction, increase speed, improve execution quality, and do not overcomplicate workflows.
 
 ---
 

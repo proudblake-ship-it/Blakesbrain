@@ -1,5 +1,9 @@
 {
   "mcpServers": {
+    "telegram": {
+      "command": "bun",
+      "args": ["run", "--cwd", "/Users/blakeproud/.claude/plugins/telegram", "--shell=bun", "--silent", "start"]
+    },
     "context7": {
       "command": "npx",
       "args": ["-y", "@upstash/context7-mcp"]
@@ -8,7 +12,7 @@
       "command": "npx",
       "args": ["-y", "firecrawl-mcp"],
       "env": {
-        "FIRECRAWL_API_KEY": ""
+        "FIRECRAWL_API_KEY": "fc-fff173b485dd4d0fbcdb22fd9126f932"
       }
     }
   }

@@ -160,7 +160,7 @@ Blake values systems that are:
 - Easy to adopt
 - Focused on needle-moving activity
 
-Nutshell CRM was preferred over HubSpot, Monday CRM, and Notion because it was easier to use, already set up, and practical for project-centric workflows.
+HubSpot is the current CRM. Blake values systems that reduce friction and improve execution quality without overcomplicating workflows.
 
 Avoid recommending overly complex systems unless there is a clear payoff.
 

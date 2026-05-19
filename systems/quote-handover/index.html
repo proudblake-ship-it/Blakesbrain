@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MBS Quote Handover</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --black: #111111;
+      --charcoal: #2b2b2b;
+      --mid: #555;
+      --muted: #888;
+      --border: #d4d4d4;
+      --light: #f4f4f4;
+      --white: #ffffff;
+      --accent: #1a3a5c;
+      --accent-light: #e8eff6;
+      --profit: #1a5c2e;
+      --profit-light: #e8f6ec;
+      --warn: #7a3a00;
+      --warn-light: #fdf3e8;
+      --danger: #c0392b;
+      --row-alt: #fafafa;
+      --shadow: 0 1px 4px rgba(0,0,0,0.1);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+      font-size: 13px;
+      color: var(--black);
+      background: var(--light);
+      min-height: 100vh;
+    }
+
+    /* ---- TOP BAR ---- */
+    .topbar {
+      background: var(--accent);
+      color: white;
+      padding: 0 24px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    .topbar-brand {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .topbar-sub { font-size: 11px; opacity: 0.7; margin-left: 12px; font-weight: 400; }
+    .topbar-actions { display: flex; gap: 8px; align-items: center; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 14px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .btn-ghost { background: rgba(255,255,255,0.15); color: white; }
+    .btn-ghost:hover { background: rgba(255,255,255,0.25); }
+    .btn-white { background: white; color: var(--accent); }
+    .btn-white:hover { background: #f0f0f0; }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-primary:hover { background: #16304f; }
+    .btn-success { background: var(--profit); color: white; }
+    .btn-success:hover { background: #134d25; }
+    .btn-danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+    .btn-danger:hover { background: #fdf0ef; }
+    .btn-sm { padding: 4px 10px; font-size: 11px; }
+
+    /* ---- LAYOUT ---- */
+    .page { max-width: 1320px; margin: 0 auto; padding: 24px 20px 60px; }
+
+    /* ---- PROJECT HEADER ---- */
+    .project-header {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+    }
+    .project-header-top {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 24px;
+      flex-wrap: wrap;
+    }
+    .project-title-block { flex: 1; min-width: 280px; }
+    .project-label {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 4px;
+    }
+    .project-name-input {
+      font-size: 22px; font-weight: 700; color: var(--black);
+      border: none; border-bottom: 2px solid transparent;
+      width: 100%; background: transparent; padding: 2px 0;
+      transition: border-color 0.2s;
+      font-family: inherit;
+    }
+    .project-name-input:hover, .project-name-input:focus {
+      border-bottom-color: var(--accent); outline: none;
+    }
+    .project-meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px 20px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+    .meta-field label {
+      display: block; font-size: 10px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--muted); margin-bottom: 3px;
+    }
+    .meta-field input, .meta-field select {
+      width: 100%; border: 1px solid var(--border);
+      border-radius: 4px; padding: 5px 8px;
+      font-size: 12px; font-family: inherit;
+      background: white; color: var(--black);
+      transition: border-color 0.2s;
+    }
+    .meta-field input:focus, .meta-field select:focus {
+      outline: none; border-color: var(--accent);
+    }
+
+    /* ---- SECTION CONTROLS ---- */
+    .section-controls {
+      display: flex; gap: 10px; align-items: center;
+      margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .section-controls-left { display: flex; gap: 8px; flex: 1; flex-wrap: wrap; }
+
+    /* ---- QUOTE TABLE ---- */
+    .quote-block {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .section-header {
+      background: var(--accent);
+      color: white;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-header-label {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; opacity: 0.7; margin-right: 4px;
+    }
+    .section-name-input {
+      flex: 1; background: transparent; border: none;
+      border-bottom: 1px solid rgba(255,255,255,0.3);
+      color: white; font-size: 13px; font-weight: 600;
+      padding: 2px 4px; font-family: inherit;
+    }
+    .section-name-input::placeholder { color: rgba(255,255,255,0.5); }
+    .section-name-input:focus { outline: none; border-bottom-color: rgba(255,255,255,0.8); }
+    .section-header-actions { display: flex; gap: 6px; }
+    .section-delete-btn {
+      background: rgba(255,255,255,0.15); border: none; color: white;
+      border-radius: 3px; cursor: pointer; padding: 3px 8px; font-size: 11px;
+    }
+    .section-delete-btn:hover { background: rgba(255,255,255,0.3); }
+
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      background: var(--light); padding: 8px 10px;
+      text-align: right; font-size: 10px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--mid); border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    thead th:first-child, thead th:nth-child(2), thead th:nth-child(3) { text-align: left; }
+    thead th.th-actions { width: 36px; text-align: center; }
+
+    tbody tr { border-bottom: 1px solid var(--border); }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #f7f9fc; }
+    tbody tr:nth-child(even) { background: var(--row-alt); }
+    tbody tr:nth-child(even):hover { background: #f7f9fc; }
+
+    td { padding: 6px 10px; vertical-align: middle; }
+    td.td-right { text-align: right; }
+    td.td-center { text-align: center; }
+
+    .cell-input {
+      border: none; background: transparent; width: 100%;
+      font-size: 12px; font-family: inherit; color: var(--black);
+      padding: 2px 4px; border-radius: 3px;
+      transition: background 0.15s;
+    }
+    .cell-input:hover { background: #eef3fa; }
+    .cell-input:focus { outline: none; background: #dde9f7; }
+    .cell-input.right { text-align: right; }
+
+    .calc-cell { color: var(--mid); font-size: 12px; }
+    .profit-cell { color: var(--profit); font-weight: 600; font-size: 12px; }
+    .markup-cell { color: var(--warn); font-size: 12px; }
+
+    .row-delete-btn {
+      background: none; border: none; cursor: pointer;
+      color: var(--border); font-size: 14px; padding: 2px 6px;
+      border-radius: 3px; transition: all 0.15s;
+    }
+    .row-delete-btn:hover { color: var(--danger); background: #fdf0ef; }
+
+    /* ---- ADD ROW ---- */
+    .add-row-bar {
+      padding: 8px 16px;
+      border-top: 1px solid var(--border);
+      background: #fafcff;
+    }
+    .add-row-bar button {
+      background: none; border: 1px dashed var(--border);
+      color: var(--accent); border-radius: 4px; cursor: pointer;
+      padding: 4px 12px; font-size: 11px; font-weight: 600;
+      transition: all 0.15s;
+    }
+    .add-row-bar button:hover { background: var(--accent-light); border-color: var(--accent); }
+
+    /* ---- TOTALS ---- */
+    .totals-block {
+      background: white; border: 1px solid var(--border);
+      border-radius: 6px; margin-bottom: 16px;
+      box-shadow: var(--shadow); overflow: hidden;
+    }
+    .totals-header {
+      background: var(--charcoal); color: white;
+      padding: 10px 16px; font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.08em;
+    }
+    .totals-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+    }
+    .totals-grid-col { padding: 16px 20px; }
+    .totals-grid-col:first-child { border-right: 1px solid var(--border); }
+
+    .total-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 7px 0; border-bottom: 1px solid var(--border);
+    }
+    .total-row:last-child { border-bottom: none; }
+    .total-label { font-size: 12px; color: var(--mid); font-weight: 500; }
+    .total-value { font-size: 13px; font-weight: 700; color: var(--black); font-variant-numeric: tabular-nums; }
+    .total-value.highlight { color: var(--accent); font-size: 16px; }
+    .total-value.profit { color: var(--profit); }
+    .total-value.gst { color: var(--muted); }
+
+    .summary-stat { margin-bottom: 14px; }
+    .summary-stat-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 3px; }
+    .summary-stat-value { font-size: 20px; font-weight: 700; color: var(--accent); }
+    .summary-stat-value.profit { color: var(--profit); }
+
+    /* ---- MARKUP GUIDE ---- */
+    .markup-guide {
+      background: white; border: 1px solid var(--border);
+      border-radius: 6px; margin-bottom: 16px;
+      box-shadow: var(--shadow); overflow: hidden;
+    }
+    .markup-guide-header {
+      background: var(--light); border-bottom: 1px solid var(--border);
+      padding: 10px 16px; font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.08em; color: var(--mid);
+    }
+    .markup-pills {
+      padding: 14px 16px; display: flex; gap: 10px; flex-wrap: wrap;
+    }
+    .markup-pill {
+      background: var(--accent-light); border: 1px solid #c0d0e0;
+      border-radius: 20px; padding: 5px 14px;
+      font-size: 11px; font-weight: 600; color: var(--accent);
+    }
+
+    /* ---- NOTES ---- */
+    .notes-block {
+      background: white; border: 1px solid var(--border);
+      border-radius: 6px; margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+    .notes-inner { padding: 14px 16px; }
+    .notes-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 6px; }
+    .notes-textarea {
+      width: 100%; border: 1px solid var(--border); border-radius: 4px;
+      padding: 8px 10px; font-size: 12px; font-family: inherit;
+      color: var(--black); resize: vertical; min-height: 70px;
+      background: #fafafa;
+    }
+    .notes-textarea:focus { outline: none; border-color: var(--accent); background: white; }
+
+    /* ---- SAVE/LOAD MODAL ---- */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.5); z-index: 200;
+      align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: white; border-radius: 8px;
+      padding: 24px; max-width: 480px; width: 90%;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+    .modal h3 { font-size: 16px; margin-bottom: 12px; color: var(--black); }
+    .modal p { font-size: 13px; color: var(--mid); margin-bottom: 16px; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+    .modal textarea {
+      width: 100%; height: 200px; font-family: 'Courier New', monospace;
+      font-size: 11px; border: 1px solid var(--border); border-radius: 4px;
+      padding: 10px; resize: vertical; background: #fafafa;
+    }
+
+    /* ---- PRINT ---- */
+    @media print {
+      .topbar, .section-controls, .section-header-actions,
+      .row-delete-btn, .add-row-bar, .btn, .modal-overlay { display: none !important; }
+      body { background: white; font-size: 11px; }
+      .page { padding: 0; max-width: 100%; }
+      .project-header, .quote-block, .totals-block, .markup-guide, .notes-block {
+        box-shadow: none; border-color: #ccc;
+        page-break-inside: avoid;
+        margin-bottom: 12px;
+      }
+      .cell-input { padding: 0; }
+      .project-name-input { font-size: 18px; }
+      table { font-size: 10px; }
+    }
+
+    /* ---- EMPTY STATE ---- */
+    .empty-state {
+      text-align: center; padding: 40px; color: var(--muted);
+      font-size: 13px;
+    }
+    .empty-state strong { display: block; font-size: 15px; color: var(--mid); margin-bottom: 6px; }
+
+    /* ---- STATUS BADGE ---- */
+    .status-select {
+      padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700;
+      border: 2px solid; cursor: pointer; font-family: inherit;
+    }
+    .status-draft { background: #fff8e1; color: #7a5c00; border-color: #ffd54f; }
+    .status-review { background: #e8f5e9; color: #1b5e20; border-color: #66bb6a; }
+    .status-approved { background: var(--accent-light); color: var(--accent); border-color: #64b5f6; }
+    .status-sent { background: #f3e5f5; color: #4a148c; border-color: #ba68c8; }
+  </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div style="display:flex;align-items:center;gap:8px;">
+    <span class="topbar-brand">MBS Architectural</span>
+    <span class="topbar-sub">Quote Handover</span>
+  </div>
+  <div class="topbar-actions">
+    <select id="statusSelect" class="status-select status-draft" onchange="updateStatus(this)">
+      <option value="draft">Draft</option>
+      <option value="review">For Review</option>
+      <option value="approved">Approved</option>
+      <option value="sent">Sent to Team</option>
+    </select>
+    <button class="btn btn-ghost" onclick="loadFromJSON()">Load</button>
+    <button class="btn btn-ghost" onclick="saveToJSON()">Save JSON</button>
+    <button class="btn btn-ghost" onclick="window.print()">Print / PDF</button>
+    <button class="btn btn-white" onclick="addSection()">+ Add Section</button>
+  </div>
+</div>
+
+<!-- PAGE -->
+<div class="page">
+
+  <!-- PROJECT HEADER -->
+  <div class="project-header">
+    <div class="project-header-top">
+      <div class="project-title-block">
+        <div class="project-label">Project Name</div>
+        <input class="project-name-input" id="projectName" type="text"
+          placeholder="Enter project name..." value="ST VINCENT'S COMMERCIAL BUILDING" />
+      </div>
+    </div>
+    <div class="project-meta">
+      <div class="meta-field">
+        <label>Quote Number</label>
+        <input type="text" id="quoteNumber" placeholder="e.g. Q-2024-001" />
+      </div>
+      <div class="meta-field">
+        <label>Date</label>
+        <input type="date" id="quoteDate" />
+      </div>
+      <div class="meta-field">
+        <label>Prepared By</label>
+        <input type="text" id="preparedBy" placeholder="Name" />
+      </div>
+      <div class="meta-field">
+        <label>Client / Builder</label>
+        <input type="text" id="clientName" placeholder="Client or builder name" />
+      </div>
+      <div class="meta-field">
+        <label>Architect / Designer</label>
+        <input type="text" id="architectName" placeholder="Architect or designer" />
+      </div>
+      <div class="meta-field">
+        <label>Location</label>
+        <input type="text" id="location" placeholder="Site location" />
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION CONTROLS -->
+  <div class="section-controls">
+    <div class="section-controls-left">
+      <button class="btn btn-primary" onclick="addSection()">+ Add Section</button>
+    </div>
+  </div>
+
+  <!-- SECTIONS CONTAINER -->
+  <div id="sectionsContainer"></div>
+
+  <!-- TOTALS -->
+  <div class="totals-block">
+    <div class="totals-header">Quote Summary</div>
+    <div class="totals-grid">
+      <div class="totals-grid-col">
+        <div class="summary-stat">
+          <div class="summary-stat-label">Total Ex. GST</div>
+          <div class="summary-stat-value" id="summaryTotal">$0.00</div>
+        </div>
+        <div class="summary-stat">
+          <div class="summary-stat-label">Total MBS Profit</div>
+          <div class="summary-stat-value profit" id="summaryProfit">$0.00</div>
+        </div>
+        <div class="summary-stat">
+          <div class="summary-stat-label">Blended Margin</div>
+          <div class="summary-stat-value" id="summaryMargin">0%</div>
+        </div>
+      </div>
+      <div class="totals-grid-col">
+        <div class="total-row">
+          <span class="total-label">Subtotal (Ex. GST)</span>
+          <span class="total-value" id="totalExGST">$0.00</span>
+        </div>
+        <div class="total-row">
+          <span class="total-label">GST (10%)</span>
+          <span class="total-value gst" id="totalGST">$0.00</span>
+        </div>
+        <div class="total-row">
+          <span class="total-label">TOTAL INC. GST</span>
+          <span class="total-value highlight" id="totalIncGST">$0.00</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MARKUP GUIDE -->
+  <div class="markup-guide">
+    <div class="markup-guide-header">Mark-Up Reference Guide</div>
+    <div class="markup-pills">
+      <div class="markup-pill">SAS Mesh — Min 30%</div>
+      <div class="markup-pill">Apollo E-Mineral — 30–40%</div>
+      <div class="markup-pill">ACS — Min 35%, Push 40–50%</div>
+      <div class="markup-pill">Ezy Jamb — 40%</div>
+      <div class="markup-pill">Service Trough — 50%</div>
+      <div class="markup-pill">Apollo Quick Clad — 60%</div>
+      <div class="markup-pill">T-Bar Grid — 20–22%</div>
+    </div>
+  </div>
+
+  <!-- NOTES -->
+  <div class="notes-block">
+    <div class="notes-inner">
+      <div class="notes-label">Handover Notes</div>
+      <textarea class="notes-textarea" id="handoverNotes"
+        placeholder="Add any specific instructions, lead times, installation notes, or special conditions for the team..."></textarea>
+    </div>
+  </div>
+
+</div>
+
+<!-- LOAD MODAL -->
+<div class="modal-overlay" id="loadModal">
+  <div class="modal">
+    <h3>Load Quote Data</h3>
+    <p>Paste previously saved JSON data below:</p>
+    <textarea id="loadTextarea" placeholder='{"projectName": "...", "sections": [...]}'></textarea>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" style="color:#555;border:1px solid #ccc;background:white;" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="importJSON()">Load</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---- DATA MODEL ----
+let sections = [];
+let sectionCounter = 0;
+let rowCounter = 0;
+
+function newSection(name = '') {
+  return {
+    id: ++sectionCounter,
+    name: name,
+    rows: []
+  };
+}
+
+function newRow(desc = '', partNo = '', um = 'm²', qty = '', supplierRate = '', markup = '') {
+  return {
+    id: ++rowCounter,
+    partNo, desc, um, qty, supplierRate, markup
+  };
+}
+
+// ---- CALCULATIONS ----
+function calcRow(row) {
+  const qty = parseFloat(row.qty) || 0;
+  const rate = parseFloat(row.supplierRate) || 0;
+  const markup = parseFloat(row.markup) || 0;
+  const supplierNet = qty * rate;
+  const unitProfit = rate * markup;
+  const totalProfit = unitProfit * qty;
+  const unitRate = rate + unitProfit;
+  const totalPrice = unitRate * qty;
+  return { supplierNet, unitProfit, totalProfit, unitRate, totalPrice };
+}
+
+function calcTotals() {
+  let totalPrice = 0;
+  let totalProfit = 0;
+  let supplierTotal = 0;
+  sections.forEach(s => {
+    s.rows.forEach(r => {
+      const c = calcRow(r);
+      totalPrice += c.totalPrice;
+      totalProfit += c.totalProfit;
+      supplierTotal += c.supplierNet;
+    });
+  });
+  const gst = totalPrice * 0.1;
+  const incGST = totalPrice + gst;
+  const margin = totalPrice > 0 ? (totalProfit / totalPrice * 100) : 0;
+  return { totalPrice, totalProfit, supplierTotal, gst, incGST, margin };
+}
+
+function fmt(n) {
+  if (n === 0 || isNaN(n)) return '—';
+  return '$' + n.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function fmtPct(n) {
+  if (n === 0 || isNaN(n)) return '0%';
+  return (n * 100).toFixed(1) + '%';
+}
+
+// ---- RENDER ----
+function render() {
+  const container = document.getElementById('sectionsContainer');
+
+  if (sections.length === 0) {
+    container.innerHTML = `<div class="quote-block">
+      <div class="empty-state">
+        <strong>No sections yet</strong>
+        Click "Add Section" to start building your quote handover.
+      </div>
+    </div>`;
+    updateTotals();
+    return;
+  }
+
+  container.innerHTML = sections.map(s => renderSection(s)).join('');
+  updateTotals();
+}
+
+function renderSection(s) {
+  const rows = s.rows.map(r => renderRow(r, s.id)).join('');
+  return `
+  <div class="quote-block" id="section-${s.id}">
+    <div class="section-header">
+      <span class="section-header-label">Section</span>
+      <input class="section-name-input" value="${esc(s.name)}"
+        placeholder="e.g. CLG-101 — AMF Thermatex Acoustic 19mm"
+        onchange="updateSectionName(${s.id}, this.value)" />
+      <div class="section-header-actions">
+        <button class="section-delete-btn" onclick="deleteSection(${s.id})">Remove Section</button>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:100px">Part No.</th>
+          <th>Description</th>
+          <th style="width:55px">U/M</th>
+          <th style="width:70px">Qty</th>
+          <th style="width:95px">Supplier Rate</th>
+          <th style="width:105px">Supplier Net</th>
+          <th style="width:70px">Mark-Up</th>
+          <th style="width:85px">Unit Profit</th>
+          <th style="width:100px">Total Profit</th>
+          <th style="width:90px">Unit Rate</th>
+          <th style="width:100px">Total Price</th>
+          <th class="th-actions"></th>
+        </tr>
+      </thead>
+      <tbody id="tbody-${s.id}">
+        ${rows || `<tr><td colspan="12" style="padding:20px;text-align:center;color:#aaa;font-size:12px;">No items — click "Add Item" below</td></tr>`}
+      </tbody>
+    </table>
+    <div class="add-row-bar">
+      <button onclick="addRow(${s.id})">+ Add Item</button>
+    </div>
+  </div>`;
+}
+
+function renderRow(r, sId) {
+  const c = calcRow(r);
+  return `<tr id="row-${r.id}">
+    <td><input class="cell-input" value="${esc(r.partNo)}" placeholder="—"
+      onchange="updateRowField(${sId}, ${r.id}, 'partNo', this.value)" /></td>
+    <td><input class="cell-input" style="width:100%" value="${esc(r.desc)}" placeholder="Item description..."
+      onchange="updateRowField(${sId}, ${r.id}, 'desc', this.value)" /></td>
+    <td><input class="cell-input right" value="${esc(r.um)}" style="width:50px"
+      onchange="updateRowField(${sId}, ${r.id}, 'um', this.value)" /></td>
+    <td class="td-right"><input class="cell-input right" value="${r.qty}"
+      onchange="updateRowField(${sId}, ${r.id}, 'qty', this.value)"
+      oninput="liveCalc(${sId}, ${r.id}, 'qty', this.value)" /></td>
+    <td class="td-right"><input class="cell-input right" value="${r.supplierRate}"
+      placeholder="0.00"
+      onchange="updateRowField(${sId}, ${r.id}, 'supplierRate', this.value)"
+      oninput="liveCalc(${sId}, ${r.id}, 'supplierRate', this.value)" /></td>
+    <td class="td-right calc-cell" id="supplierNet-${r.id}">${fmt(c.supplierNet)}</td>
+    <td class="td-right">
+      <input class="cell-input right markup-cell" value="${r.markup ? (parseFloat(r.markup)*100).toFixed(0) + '%' : ''}"
+        placeholder="%" style="color:#7a3a00"
+        onchange="updateMarkup(${sId}, ${r.id}, this.value)"
+        oninput="liveMarkup(${sId}, ${r.id}, this.value)" />
+    </td>
+    <td class="td-right profit-cell" id="unitProfit-${r.id}">${fmt(c.unitProfit)}</td>
+    <td class="td-right profit-cell" id="totalProfit-${r.id}">${fmt(c.totalProfit)}</td>
+    <td class="td-right calc-cell" id="unitRate-${r.id}">${fmt(c.unitRate)}</td>
+    <td class="td-right" style="font-weight:700;color:#1a3a5c" id="totalPrice-${r.id}">${fmt(c.totalPrice)}</td>
+    <td class="td-center">
+      <button class="row-delete-btn" onclick="deleteRow(${sId}, ${r.id})" title="Remove">×</button>
+    </td>
+  </tr>`;
+}
+
+// ---- LIVE UPDATES (no full re-render) ----
+function liveCalc(sId, rowId, field, value) {
+  const section = sections.find(s => s.id === sId);
+  if (!section) return;
+  const row = section.rows.find(r => r.id === rowId);
+  if (!row) return;
+  row[field] = value;
+  updateRowCalcs(row);
+  updateTotals();
+}
+
+function liveMarkup(sId, rowId, value) {
+  const section = sections.find(s => s.id === sId);
+  if (!section) return;
+  const row = section.rows.find(r => r.id === rowId);
+  if (!row) return;
+  const pct = parseFloat(value.replace('%','')) / 100;
+  row.markup = isNaN(pct) ? '' : pct;
+  updateRowCalcs(row);
+  updateTotals();
+}
+
+function updateRowCalcs(row) {
+  const c = calcRow(row);
+  const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  set(`supplierNet-${row.id}`, fmt(c.supplierNet));
+  set(`unitProfit-${row.id}`, fmt(c.unitProfit));
+  set(`totalProfit-${row.id}`, fmt(c.totalProfit));
+  set(`unitRate-${row.id}`, fmt(c.unitRate));
+  set(`totalPrice-${row.id}`, fmt(c.totalPrice));
+}
+
+function updateTotals() {
+  const t = calcTotals();
+  const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  set('totalExGST', fmt(t.totalPrice));
+  set('totalGST', fmt(t.gst));
+  set('totalIncGST', fmt(t.incGST));
+  set('summaryTotal', fmt(t.totalPrice));
+  set('summaryProfit', fmt(t.totalProfit));
+  set('summaryMargin', t.margin.toFixed(1) + '%');
+}
+
+// ---- MUTATIONS ----
+function updateRowField(sId, rowId, field, value) {
+  const s = sections.find(s => s.id === sId);
+  if (!s) return;
+  const r = s.rows.find(r => r.id === rowId);
+  if (!r) return;
+  r[field] = value;
+}
+
+function updateMarkup(sId, rowId, value) {
+  const s = sections.find(s => s.id === sId);
+  if (!s) return;
+  const r = s.rows.find(r => r.id === rowId);
+  if (!r) return;
+  const pct = parseFloat(value.replace('%','')) / 100;
+  r.markup = isNaN(pct) ? '' : pct;
+}
+
+function updateSectionName(sId, value) {
+  const s = sections.find(s => s.id === sId);
+  if (s) s.name = value;
+}
+
+function addSection() {
+  sections.push(newSection(''));
+  render();
+  // Focus the new section name input
+  setTimeout(() => {
+    const last = document.querySelector('.section-name-input:last-of-type');
+    if (last) last.focus();
+  }, 50);
+}
+
+function deleteSection(sId) {
+  if (!confirm('Remove this section and all its items?')) return;
+  sections = sections.filter(s => s.id !== sId);
+  render();
+}
+
+function addRow(sId) {
+  const s = sections.find(s => s.id === sId);
+  if (!s) return;
+  s.rows.push(newRow());
+  // Update only the affected section tbody
+  const tbody = document.getElementById(`tbody-${sId}`);
+  if (tbody) {
+    tbody.innerHTML = s.rows.map(r => renderRow(r, sId)).join('');
+  }
+  updateTotals();
+  // Focus description of new row
+  setTimeout(() => {
+    const inputs = tbody ? tbody.querySelectorAll('input') : [];
+    if (inputs.length >= 2) inputs[inputs.length - 11].focus();
+  }, 30);
+}
+
+function deleteRow(sId, rowId) {
+  const s = sections.find(s => s.id === sId);
+  if (!s) return;
+  s.rows = s.rows.filter(r => r.id !== rowId);
+  const tbody = document.getElementById(`tbody-${sId}`);
+  if (tbody) {
+    tbody.innerHTML = s.rows.length
+      ? s.rows.map(r => renderRow(r, sId)).join('')
+      : `<tr><td colspan="12" style="padding:20px;text-align:center;color:#aaa;font-size:12px;">No items — click "Add Item" below</td></tr>`;
+  }
+  updateTotals();
+}
+
+// ---- STATUS ----
+function updateStatus(sel) {
+  sel.className = 'status-select status-' + sel.value;
+}
+
+// ---- SAVE / LOAD ----
+function getState() {
+  return {
+    projectName: document.getElementById('projectName').value,
+    quoteNumber: document.getElementById('quoteNumber').value,
+    quoteDate: document.getElementById('quoteDate').value,
+    preparedBy: document.getElementById('preparedBy').value,
+    clientName: document.getElementById('clientName').value,
+    architectName: document.getElementById('architectName').value,
+    location: document.getElementById('location').value,
+    status: document.getElementById('statusSelect').value,
+    notes: document.getElementById('handoverNotes').value,
+    sections: sections.map(s => ({
+      name: s.name,
+      rows: s.rows.map(r => ({
+        partNo: r.partNo, desc: r.desc, um: r.um,
+        qty: r.qty, supplierRate: r.supplierRate, markup: r.markup
+      }))
+    }))
+  };
+}
+
+function saveToJSON() {
+  const data = JSON.stringify(getState(), null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const name = document.getElementById('projectName').value || 'MBS-Quote';
+  a.href = url;
+  a.download = name.replace(/[^a-z0-9]/gi, '-').toUpperCase() + '-HANDOVER.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function loadFromJSON() {
+  document.getElementById('loadTextarea').value = '';
+  document.getElementById('loadModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('loadModal').classList.remove('open');
+}
+
+function importJSON() {
+  try {
+    const raw = document.getElementById('loadTextarea').value;
+    const data = JSON.parse(raw);
+    applyState(data);
+    closeModal();
+  } catch(e) {
+    alert('Invalid JSON. Please check the data and try again.');
+  }
+}
+
+function applyState(data) {
+  if (data.projectName) document.getElementById('projectName').value = data.projectName;
+  if (data.quoteNumber) document.getElementById('quoteNumber').value = data.quoteNumber;
+  if (data.quoteDate) document.getElementById('quoteDate').value = data.quoteDate;
+  if (data.preparedBy) document.getElementById('preparedBy').value = data.preparedBy;
+  if (data.clientName) document.getElementById('clientName').value = data.clientName;
+  if (data.architectName) document.getElementById('architectName').value = data.architectName;
+  if (data.location) document.getElementById('location').value = data.location;
+  if (data.notes) document.getElementById('handoverNotes').value = data.notes;
+  if (data.status) {
+    const sel = document.getElementById('statusSelect');
+    sel.value = data.status;
+    updateStatus(sel);
+  }
+  sections = [];
+  sectionCounter = 0;
+  rowCounter = 0;
+  if (data.sections) {
+    data.sections.forEach(s => {
+      const sec = newSection(s.name || '');
+      (s.rows || []).forEach(r => {
+        sec.rows.push(newRow(r.desc, r.partNo, r.um || 'm²', r.qty, r.supplierRate, r.markup));
+      });
+      sections.push(sec);
+    });
+  }
+  render();
+}
+
+// ---- UTILITY ----
+function esc(str) {
+  if (!str && str !== 0) return '';
+  return String(str)
+    .replace(/&/g,'&amp;')
+    .replace(/"/g,'&quot;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;');
+}
+
+// ---- INIT WITH DEMO DATA ----
+function initWithSampleData() {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('quoteDate').value = today;
+  document.getElementById('preparedBy').value = 'Blake Proud';
+
+  sections = [];
+  sectionCounter = 0;
+  rowCounter = 0;
+
+  const s1 = newSection('CLG-101 — MBS/AMF Thermatex Acoustic 19mm, 1200 x 600mm, T-Bar Grid');
+  s1.rows = [
+    newRow('MBS/AMF Thermatex Acoustic Tile, 1200 x 600 x 19mm (Nominal) Square Edge, White', '', 'm²', 10000, 19.98, 0.30),
+    newRow('APOLLO E-MINERAL SUMMIT 19mm 1200 x 600 SK (8pb) - 5.76m2', '60015', 'm2', 10000, 16.6, 0.25),
+    newRow('MBS/AMF Main Runner - 3600mm, Steel, 24mm Wide T-Bar, White', '', 'Ea', 2320, 5.4, 0.22),
+    newRow('MBS/AMF Cross Runner - 1200mm, Steel, 24mm Wide T-Bar, White', '', 'Ea', 13840, 1.8, 0.22),
+    newRow('MBS/AMF Hook Suspension Clip (100 No. per box)', '', 'Ea', 6900, 1.16, 0.20),
+  ];
+
+  const s2 = newSection('CLG-101 — Service Trough 100(h) x 200mm(w)');
+  s2.rows = [
+    newRow('MBS Apollo Service Trough - 100(h) x 200(w)mm, 3 piece construction, 2mm thick aluminium, PPC Dulux Duralloy Bright White. Supported via 5mm rod @ 1200mm centres max.', '', 'L/M', 1200, 73.85, 0.50),
+  ];
+
+  const s3 = newSection('CLG-201 — MBS/SAS200 Concealed Mesh Ceilings');
+  s3.rows = [
+    newRow('MBS/SAS200 mesh cassette, steel, 600x600mm, SAS-HM63, RAL 8017, no infill, square (PCC RAL 8017 Chocolate Brown) with grid', '', 'm²', 60, 355, 0.35),
+    newRow('Paint setup charge', '', 'Ea', 1, 900, 0.201),
+  ];
+
+  const s4 = newSection('CLG-203 — MBS Apollo Quick Clad');
+  s4.rows = [
+    newRow('MBS Apollo Quick Clad, 29 x 30mm aluminium battens @ 55mm centres, inclusive of 168mm wide backing plate. All items finished to Premium Oak timber effect colour match.', '', 'm²', 300, 223.39, 0.60),
+  ];
+
+  sections.push(s1, s2, s3, s4);
+  render();
+}
+
+// ---- CLOSE MODAL ON OVERLAY CLICK ----
+document.getElementById('loadModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ---- BOOT ----
+initWithSampleData();
+</script>
+</body>
+</html>

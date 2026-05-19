@@ -42,7 +42,7 @@ Commercial architectural lining solutions company specialising in:
 - Sales
 - Specification
 - Technical writing
-- CRM (Nutshell)
+- CRM (HubSpot)
 - Product strategy
 - Project submissions
 - Content creation

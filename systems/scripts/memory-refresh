@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Refreshes the AIOS Brain memory system:
+# - Ensures today's session log exists
+# - Prints a summary of loaded context, memory, and tasks
+
+BRAIN="/Users/blakeproud/Desktop/Blakes AIOS Brain"
+TODAY=$(date +%Y-%m-%d)
+SESSION_LOG="$BRAIN/memory/$TODAY.md"
+
+echo ""
+echo "=== AIOS Brain Memory Refresh — $TODAY ==="
+echo ""
+
+# Create today's session log if it doesn't exist
+if [ ! -f "$SESSION_LOG" ]; then
+  cat > "$SESSION_LOG" <<EOF
+# Session Log — $TODAY
+
+---
+
+EOF
+  echo "[+] Created session log: memory/$TODAY.md"
+else
+  echo "[ok] Session log exists: memory/$TODAY.md"
+fi
+
+# Report Memory.md status
+if [ -f "$BRAIN/Memory.md" ]; then
+  LINES=$(wc -l < "$BRAIN/Memory.md")
+  echo "[ok] Memory.md — $LINES lines"
+else
+  echo "[!] Memory.md not found"
+fi
+
+# Report Memory-slim.md status
+if [ -f "$BRAIN/Memory-slim.md" ]; then
+  LINES=$(wc -l < "$BRAIN/Memory-slim.md")
+  echo "[ok] Memory-slim.md — $LINES lines"
+else
+  echo "[!] Memory-slim.md not found"
+fi
+
+# Report context files
+echo ""
+echo "--- Context files ---"
+CONTEXT_DIR="$BRAIN/context"
+if [ -d "$CONTEXT_DIR" ]; then
+  for f in "$CONTEXT_DIR"/*.md; do
+    [ -f "$f" ] || continue
+    FNAME=$(basename "$f")
+    LINES=$(wc -l < "$f")
+    echo "    $FNAME — $LINES lines"
+  done
+else
+  echo "[!] context/ directory not found"
+fi
+
+# Report tasks
+echo ""
+echo "--- Tasks ---"
+if [ -f "$BRAIN/tasks/todo.md" ]; then
+  TOTAL=$(grep -c "^-" "$BRAIN/tasks/todo.md" 2>/dev/null || echo 0)
+  DONE=$(grep -c "\[x\]" "$BRAIN/tasks/todo.md" 2>/dev/null || echo 0)
+  OPEN=$((TOTAL - DONE))
+  echo "    todo.md — $OPEN open, $DONE done"
+else
+  echo "    todo.md — not found"
+fi
+
+if [ -f "$BRAIN/tasks/lessons.md" ]; then
+  LINES=$(wc -l < "$BRAIN/tasks/lessons.md")
+  echo "    lessons.md — $LINES lines"
+fi
+
+# Append refresh entry to today's session log
+echo "" >> "$SESSION_LOG"
+echo "## $(date +%H:%M) — Memory refresh run" >> "$SESSION_LOG"
+
+echo ""
+echo "=== Done ==="
+echo ""

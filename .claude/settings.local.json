@@ -1,6 +1,43 @@
 {
+  "permissions": {
+    "allow": [
+      "mcp__claude_ai_HubSpot__search_crm_objects",
+      "mcp__claude_ai_HubSpot__get_organization_details",
+      "Bash(open *)",
+      "Bash(cp -r ~/.claude/plugins/telegram-tmp/external_plugins/telegram ~/.claude/plugins/telegram)",
+      "Bash(rm -rf ~/.claude/plugins/telegram-tmp)",
+      "Read(//Users/blakeproud/.claude/plugins/**)",
+      "Bash(bun install *)",
+      "Bash(gtimeout 5 bun server.ts)",
+      "Bash(echo \"exit: $?\")",
+      "Bash(bun server.ts)",
+      "Bash(kill %1)",
+      "Bash(wait)",
+      "Bash(mkdir -p /Users/blakeproud/.claude/channels/telegram/approved)",
+      "Bash(echo -n \"8624366541\")",
+      "Read(//Users/blakeproud/.claude/channels/telegram/**)",
+      "mcp__claude_ai_HubSpot__get_properties",
+      "mcp__claude_ai_HubSpot__get_crm_objects",
+      "mcp__claude_ai_HubSpot__search_owners",
+      "Bash(bun --version)",
+      "Bash(claude mcp *)",
+      "Read(//private/tmp/claude-plugins-official/plugins/**)",
+      "Read(//private/tmp/claude-plugins-official/external_plugins/**)",
+      "Bash(claude plugin *)",
+      "Bash(mkdir -p ~/.claude/channels/telegram)",
+      "Bash(echo \"TELEGRAM_BOT_TOKEN=8889065669:AAHI-2y6ywuCgi_4gemectKsUG7i11HxE2c\")",
+      "Skill(telegram:configure)",
+      "Bash(chmod 600 ~/.claude/channels/telegram/.env)",
+      "Bash(curl -fsSL https://bun.com/install)",
+      "Bash(bash)",
+      "mcp__claude_ai_Microsoft_365__outlook_calendar_search",
+      "Bash(osascript *)",
+      "mcp__claude_ai_HubSpot__search_properties"
+    ]
+  },
   "enabledMcpjsonServers": [
     "context7",
-    "firecrawl"
+    "firecrawl",
+    "telegram"
   ]
 }
