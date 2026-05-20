@@ -62,3 +62,31 @@ Key new information:
 - VIC live projects updated: 154 active (up from 105)
 - 49 new VIC project folders identified including: Harbourside, Surf Coast Aquatic, BHP Fit-Out Melbourne, Barangaroo Cutaway, 367 Collins St EOT, 120 Collins Deutsche Bank, Hamilton Island, Geelong Performing Arts Centre, Melbourne Airport T1 Retail, Melbourne Airport T2 Departures (Hassell)
 - Autex real pricing captured from live project quotes
+
+---
+
+## 2026-05-20 — Ingest Run 4
+
+Files processed:
+- NGV PROTOTYPE QUOTE.xlsx — Key-Eclipse and Apollo Summit pricing, Feature Coffer Infill Panel rates, Wood Wool confirmed rate ($60/m2)
+- NGV INITIAL MBS TENDER.xlsx — R-Line batten system, combined NGV tender ~$900k (Clayton Building 11 ~$604k + Caulfield Building 502 ~$294k)
+- MELBOURNE WORKPLACE BATES SMART TEMPLATE SPECS.xlsx — Blake's direct contact details confirmed (0409 413 439, blake@mbsarchitectural.com.au)
+- ACU MBS Template Specs.xlsx — additional template spec data
+- Blake quick MUP take-off 25th June.xlsx (BHP) — BHP REFURB 480 Queen St QLD, Expanded Mesh SYS330a, ~1,600m2 across 3 ceiling types
+- WL05 SQM QTYS.xlsx (Haileybury) — Haileybury College wall panel project, SQM quantities per elevation
+
+Key new information:
+- MBS Key-Eclipse: Solid Colour 2400x1200 $342.79/m2, Planation Oak Veneer Perforated FR MDF 2400x1200 $418.55/m2 — both Group 1
+- MBS R-Line: 16mm Planation Oak Veneer battens at 3mm gap, $540.27/m2
+- MBS Geo 9 Open Cell: 1200x600mm, 200x200mm cell, 9mm blade, 40mm height, Natural Anodise, Group 1, U94 carrier rail, 10 weeks + shop drawings
+- MBS Getincell Open Cell: 1200x600mm, 150x150mm cell, 9mm blade, 40mm height, Natural Anodise, Group 1, 10 weeks + shop drawings
+- Apollo eMineral Summit: 19mm, 1000x595mm, $168.67/m2 incl. pelmet grid (NGV tender rate July 2025)
+- MBS Feature Coffer Infill Panels: 3-part, assembled on-site, $1,150.80/coffer
+- Heradesign Superfine 25mm Natural confirmed rate: $60/m2 (NGV Building 502 Caulfield)
+- NGV: ~$900k combined tender — Clayton Building 11 ~$604k + Caulfield Building 502 ~$294k
+- BHP REFURB 480 Queen St QLD: Expanded Mesh SYS330a, ~1,600m2 across 3 ceiling types
+- Haileybury College: wall panel project confirmed (SQM quantities per elevation)
+- Blake Proud direct contact confirmed: 0409 413 439, blake@mbsarchitectural.com.au
+- VIC live project count updated to 157 (was 154)
+
+Context files updated: context/products.md, context/current-data.md, context/business-info.md, Memory.md, memory/mbs-context-ingest-log.md, memory/2026-05-20.md

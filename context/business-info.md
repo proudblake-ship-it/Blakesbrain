@@ -112,7 +112,7 @@ CRM:
 ## Team
 
 Head of Architecture & Design:
-- Blake Proud
+- Blake Proud — Ph: 0409 413 439, Email: blake@mbsarchitectural.com.au
 
 Director:
 - Paul Wearne

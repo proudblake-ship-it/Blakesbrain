@@ -493,3 +493,97 @@ Major stockist pricing = 17–25% cheaper than hardware/plasterboard stores. Kin
 - MBS
 - Plasta Masta Gold Coast (dominant for 7+ years)
 - Reflex Insulation (holds stock, sells to other plasterboard stores)
+
+---
+
+# NEW PRODUCTS — Ingest Run 4 (2026-05-20)
+
+---
+
+# MBS Key-Eclipse
+
+## Positioning
+Acoustic perforated panel. Group 1 fire rated.
+
+## Product Variants and Pricing
+
+| Variant | Size | Rate (MBS sell) |
+|---|---|---|
+| Key-Eclipse Solid Colour | 2400x1200mm | $342.79/m2 |
+| Key-Eclipse Planation Oak Veneer Perforated FR MDF | 2400x1200mm | $418.55/m2 |
+
+Both variants: Group 1 fire rated.
+
+---
+
+# MBS R-Line
+
+## Positioning
+Timber batten system. 16mm Planation Oak Veneer battens at 3mm gap.
+
+## Pricing
+- Rate: $540.27/m2
+
+---
+
+# MBS Geo 9 Open Cell
+
+## Positioning
+Aluminium open cell ceiling panel. Natural Anodise finish. Group 1 fire rated.
+
+## Specifications
+- Panel size: 1200x600mm
+- Cell size: 200x200mm
+- Blade width: 9mm
+- Blade height: 40mm
+- Finish: Natural Anodise
+- Fire rating: Group 1
+- Grid: Connects to U94 carrier rail
+- Lead time: 10 weeks + shop drawings
+
+---
+
+# MBS Getincell Open Cell
+
+## Positioning
+Aluminium open cell ceiling panel. Natural Anodise finish. Group 1 fire rated.
+
+## Specifications
+- Panel size: 1200x600mm
+- Cell size: 150x150mm
+- Blade width: 9mm
+- Blade height: 40mm
+- Finish: Natural Anodise
+- Fire rating: Group 1
+- Lead time: 10 weeks + shop drawings
+
+---
+
+# Apollo eMineral Summit
+
+## Positioning
+Acoustic mineral fibre ceiling panel. Used with integrated linear trough/pelmet system.
+
+## Specifications
+- Thickness: 19mm
+- Panel size: 1000x595mm
+- System: Integrated linear trough/pelmet
+
+## Pricing
+- Rate: $168.67/m2 (includes pelmet grid — NGV tender rate, July 2025)
+
+---
+
+# MBS Feature Coffer Infill Panels
+
+## Positioning
+Feature coffer ceiling system. 3-part panels, assembled on-site.
+
+## Pricing
+- Rate: $1,150.80/coffer
+
+---
+
+# Wood Wool — Heradesign Superfine 25mm Natural (confirmed rate)
+
+Rate confirmed from live project: $60/m2 (NGV Building 502 Caulfield, 2026).

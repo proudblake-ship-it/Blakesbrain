@@ -63,7 +63,7 @@ Key tiles: AMF Acoustic (plank), AMF Ultima Plank, AMF Mercure (transitioning to
 
 ## Current Live Projects (as at 2026-05-20 — Ingest Run 2)
 
-VIC: 154 live projects (updated Ingest Run 3, 2026-05-20) including flagship: Melbourne Airport T2 International Expansion, Melbourne Airport Elevated Road & Forecourt, ANZ Fit Out (833 Collins), 700 Collins BOM National Operations Centre, EMBC Tarrawarra, Jam Factory Stage 1, Harbourside, Surf Coast Aquatic, BHP Fit-Out Melbourne, Barangaroo Cutaway. Full list in context/current-data.md.
+VIC: 157 live projects (updated Ingest Run 4, 2026-05-20) including flagship: Melbourne Airport T2 International Expansion, Melbourne Airport Elevated Road & Forecourt, ANZ Fit Out (833 Collins), 700 Collins BOM National Operations Centre, EMBC Tarrawarra, Jam Factory Stage 1, Harbourside, Surf Coast Aquatic, BHP Fit-Out Melbourne, Barangaroo Cutaway. Full list in context/current-data.md.
 
 SA: Defence SA, Flinders Medical Centre, Glenelg BMW, Prospect (Apollo Timber), Skyline Apartments.
 
@@ -160,6 +160,7 @@ Primary clients hosted at MCG/Marvel Stadium in 2025:
 
 | Name | Role/Relationship | Contact | Notes |
 |------|-------------------|---------|-------|
+| Blake Proud | Head of Architecture & Design | 0409 413 439, blake@mbsarchitectural.com.au | Direct contact confirmed from project template specs |
 | Paul Wearne | Director, MBS Vic Pty Ltd | — | Signed company name-change letter 30 May 2019 |
 | Josh Hillman | SA Sales Rep | 0408 699 077, josh@mbsarchitectural.com.au | Handles SA projects incl. Flinders Medical Centre |
 | Angela | Long-term partner (9+ years) | | Personal |
