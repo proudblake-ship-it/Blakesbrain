@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>High-Score Contacts — MBS Architectural</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    background: #f5f5f5;
+    color: #1a1a1a;
+    font-size: 14px;
+  }
+
+  header {
+    background: #111;
+    color: #fff;
+    padding: 28px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  header h1 {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+  }
+
+  header p {
+    font-size: 12px;
+    color: #888;
+    margin-top: 4px;
+  }
+
+  .meta {
+    text-align: right;
+  }
+
+  .meta span {
+    display: block;
+    font-size: 12px;
+    color: #666;
+  }
+
+  .meta strong {
+    font-size: 24px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .controls {
+    background: #fff;
+    border-bottom: 1px solid #e5e5e5;
+    padding: 16px 40px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .controls label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #555;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .controls select {
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 13px;
+    background: #fff;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 28px;
+    min-width: 200px;
+  }
+
+  .controls select:focus { outline: 2px solid #111; }
+
+  .badge-total {
+    margin-left: auto;
+    background: #111;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 20px;
+  }
+
+  .table-wrap {
+    padding: 24px 40px;
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+  }
+
+  thead {
+    background: #111;
+    color: #fff;
+  }
+
+  thead th {
+    padding: 14px 18px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+  }
+
+  thead th:hover { background: #222; }
+
+  thead th.sorted-asc::after { content: ' ↑'; opacity: 0.8; }
+  thead th.sorted-desc::after { content: ' ↓'; opacity: 0.8; }
+
+  tbody tr {
+    border-bottom: 1px solid #f0f0f0;
+    transition: background 0.1s;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #fafafa; }
+
+  td {
+    padding: 14px 18px;
+    vertical-align: middle;
+  }
+
+  .name {
+    font-weight: 600;
+    color: #111;
+    white-space: nowrap;
+  }
+
+  .role-tag {
+    display: inline-block;
+    font-size: 11px;
+    color: #555;
+    background: #f0f0f0;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-top: 3px;
+    white-space: nowrap;
+  }
+
+  .contact-info a {
+    display: block;
+    color: #1a1a1a;
+    text-decoration: none;
+    font-size: 13px;
+  }
+
+  .contact-info a:hover { text-decoration: underline; color: #000; }
+
+  .contact-info .phone {
+    color: #555;
+    font-size: 12px;
+    margin-top: 2px;
+  }
+
+  .company-name {
+    font-weight: 500;
+    color: #1a1a1a;
+  }
+
+  .score-cell {
+    white-space: nowrap;
+  }
+
+  .score-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .score-number {
+    font-weight: 700;
+    font-size: 16px;
+    min-width: 36px;
+    color: #111;
+  }
+
+  .score-bar-bg {
+    width: 80px;
+    height: 6px;
+    background: #eee;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .score-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #3b82f6, #111);
+  }
+
+  .tier-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 12px;
+    letter-spacing: 0.3px;
+  }
+
+  .tier-C1 { background: #d1fae5; color: #065f46; }
+  .tier-C2 { background: #dbeafe; color: #1e40af; }
+
+  .owner-name {
+    color: #1a1a1a;
+    font-size: 13px;
+  }
+
+  .unassigned {
+    color: #bbb;
+    font-size: 12px;
+    font-style: italic;
+  }
+
+  .hubspot-link {
+    display: inline-block;
+    font-size: 11px;
+    color: #ff7a59;
+    text-decoration: none;
+    margin-top: 3px;
+  }
+
+  .hubspot-link:hover { text-decoration: underline; }
+
+  footer {
+    text-align: center;
+    padding: 24px;
+    color: #aaa;
+    font-size: 12px;
+  }
+
+  @media (max-width: 768px) {
+    header, .controls, .table-wrap { padding-left: 16px; padding-right: 16px; }
+    .score-bar-bg { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>High-Score Contacts</h1>
+    <p>Architects &amp; Interior Designers — Lead Score 80+</p>
+  </div>
+  <div class="meta">
+    <span>Total qualifying contacts</span>
+    <strong id="count">11</strong>
+  </div>
+</header>
+
+<div class="controls">
+  <label for="sortBy">Sort by</label>
+  <select id="sortBy" onchange="sortTable()">
+    <option value="score-desc">Lead Score (High → Low)</option>
+    <option value="score-asc">Lead Score (Low → High)</option>
+    <option value="company-asc">Company (A → Z)</option>
+    <option value="company-desc">Company (Z → A)</option>
+    <option value="name-asc">Name (A → Z)</option>
+    <option value="owner-asc">Rep Owner (A → Z)</option>
+  </select>
+
+  <label for="filterOwner" style="margin-left:16px;">Filter by Rep</label>
+  <select id="filterOwner" onchange="filterTable()">
+    <option value="">All Reps</option>
+    <option value="Blake Proud">Blake Proud</option>
+    <option value="Josh Hillman">Josh Hillman</option>
+    <option value="Unassigned">Unassigned</option>
+  </select>
+
+  <span class="badge-total" id="visibleCount">11 contacts</span>
+</div>
+
+<div class="table-wrap">
+  <table id="contactTable">
+    <thead>
+      <tr>
+        <th onclick="sortByCol('name')">Contact</th>
+        <th onclick="sortByCol('contact')">Contact Info</th>
+        <th onclick="sortByCol('company')">Company</th>
+        <th onclick="sortByCol('score')" class="sorted-desc">Lead Score</th>
+        <th onclick="sortByCol('tier')">Tier</th>
+        <th onclick="sortByCol('owner')">Rep Owner</th>
+        <th>HubSpot</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody">
+    </tbody>
+  </table>
+</div>
+
+<footer>
+  MBS Architectural &nbsp;·&nbsp; Generated 13 May 2026 &nbsp;·&nbsp; Data source: HubSpot CRM
+</footer>
+
+<script>
+const contacts = [
+  {
+    id: 249928726255,
+    name: "Lauren Spagnoletti",
+    title: "Senior Interior Designer",
+    email: "lauren.spagnoletti@architectus.com.au",
+    phone: "08 8427 7320",
+    company: "Architectus",
+    score: 135,
+    tier: "C1",
+    owner: "Blake Proud"
+  },
+  {
+    id: 251394402019,
+    name: "Margherita Portelli",
+    title: "Senior Interior Designer",
+    email: "margherita.portelli@architectus.com.au",
+    phone: "+61421553165",
+    company: "Architectus",
+    score: 130,
+    tier: "C1",
+    owner: "Blake Proud"
+  },
+  {
+    id: 251199613647,
+    name: "Matt Li",
+    title: "Senior Interior Designer",
+    email: "matt@heckerguthrie.com",
+    phone: "+61 3 9421 1644",
+    company: "Hecker Guthrie",
+    score: 125,
+    tier: "C1",
+    owner: "Blake Proud"
+  },
+  {
+    id: 251215182573,
+    name: "Peter Kinsella",
+    title: "Architect",
+    email: "peter@kinsellaarchitecture.com.au",
+    phone: "",
+    company: "Kinsella Architecture",
+    score: 120,
+    tier: "C1",
+    owner: ""
+  },
+  {
+    id: 470310381249,
+    name: "Emma Gatley",
+    title: "Interior Designer",
+    email: "emma.gatley@jll.com",
+    phone: "+61432956452",
+    company: "JLL",
+    score: 115,
+    tier: "C1",
+    owner: ""
+  },
+  {
+    id: 251324349174,
+    name: "Lauren Kay",
+    title: "Interior Designer",
+    email: "lkay@carr.net.au",
+    phone: "",
+    company: "Carr Architecture & Interior Design",
+    score: 95,
+    tier: "C1",
+    owner: "Blake Proud"
+  },
+  {
+    id: 251218376378,
+    name: "Pia Allan",
+    title: "Interior Designer",
+    email: "piaa@venkodesign.com",
+    phone: "",
+    company: "Venko Design",
+    score: 95,
+    tier: "C1",
+    owner: "Josh Hillman"
+  },
+  {
+    id: 482499905248,
+    name: "David Dent",
+    title: "Principal Architect",
+    email: "david@centricarchitects.com.au",
+    phone: "+61450545580",
+    company: "Centric Architects",
+    score: 90,
+    tier: "C2",
+    owner: ""
+  },
+  {
+    id: 484091551427,
+    name: "Jazz Jover",
+    title: "Architect",
+    email: "jjover@burlingbrown.com",
+    phone: "+61431071029",
+    company: "Burling Brown Architects",
+    score: 90,
+    tier: "C2",
+    owner: ""
+  },
+  {
+    id: 251199610574,
+    name: "Angus Edward",
+    title: "Interior Designer",
+    email: "angus@angusedward.com",
+    phone: "",
+    company: "Angus Edward Interior Design",
+    score: 90,
+    tier: "C2",
+    owner: ""
+  },
+  {
+    id: 302710902499,
+    name: "Kealey Geddy",
+    title: "Interior Designer",
+    email: "k.geddy@sparc.net.au",
+    phone: "+61448279991",
+    company: "Sparc — Solution Positive Architecture",
+    score: 80,
+    tier: "C2",
+    owner: ""
+  }
+];
+
+let currentSort = { col: 'score', dir: 'desc' };
+let filterOwner = '';
+
+function renderTable(data) {
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+
+  if (data.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:32px;color:#aaa;">No contacts match the current filter.</td></tr>';
+    document.getElementById('visibleCount').textContent = '0 contacts';
+    return;
+  }
+
+  document.getElementById('visibleCount').textContent = data.length + ' contact' + (data.length !== 1 ? 's' : '');
+
+  data.forEach(c => {
+    const maxScore = 135;
+    const barWidth = Math.round((c.score / maxScore) * 100);
+    const hsUrl = `https://app.hubspot.com/contacts/242210786/record/0-1/${c.id}?utm_source=dashboard&utm_medium=team_share&utm_campaign=high_score_contacts`;
+
+    const tr = document.createElement('tr');
+    tr.dataset.company = c.company.toLowerCase();
+    tr.dataset.score = c.score;
+    tr.dataset.name = c.name.toLowerCase();
+    tr.dataset.owner = c.owner.toLowerCase();
+
+    tr.innerHTML = `
+      <td>
+        <div class="name">${c.name}</div>
+        <span class="role-tag">${c.title}</span>
+      </td>
+      <td class="contact-info">
+        <a href="mailto:${c.email}">${c.email}</a>
+        ${c.phone ? `<div class="phone">${c.phone}</div>` : '<div class="phone" style="color:#ccc">No phone on file</div>'}
+      </td>
+      <td>
+        <div class="company-name">${c.company}</div>
+      </td>
+      <td class="score-cell">
+        <div class="score-bar-wrap">
+          <span class="score-number">${c.score}</span>
+          <div class="score-bar-bg">
+            <div class="score-bar-fill" style="width:${barWidth}%"></div>
+          </div>
+        </div>
+      </td>
+      <td>
+        <span class="tier-badge tier-${c.tier}">${c.tier}</span>
+      </td>
+      <td>
+        ${c.owner
+          ? `<span class="owner-name">${c.owner}</span>`
+          : `<span class="unassigned">Unassigned</span>`}
+      </td>
+      <td>
+        <a class="hubspot-link" href="${hsUrl}" target="_blank" rel="noopener">Open in HubSpot ↗</a>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function getFilteredSorted() {
+  let data = [...contacts];
+
+  if (filterOwner) {
+    if (filterOwner === 'Unassigned') {
+      data = data.filter(c => !c.owner);
+    } else {
+      data = data.filter(c => c.owner === filterOwner);
+    }
+  }
+
+  const { col, dir } = currentSort;
+  data.sort((a, b) => {
+    let av, bv;
+    if (col === 'score') { av = a.score; bv = b.score; }
+    else if (col === 'company') { av = a.company.toLowerCase(); bv = b.company.toLowerCase(); }
+    else if (col === 'name') { av = a.name.toLowerCase(); bv = b.name.toLowerCase(); }
+    else if (col === 'owner') { av = (a.owner || 'zzz').toLowerCase(); bv = (b.owner || 'zzz').toLowerCase(); }
+    else if (col === 'tier') { av = a.tier; bv = b.tier; }
+    else { av = a.name.toLowerCase(); bv = b.name.toLowerCase(); }
+
+    if (av < bv) return dir === 'asc' ? -1 : 1;
+    if (av > bv) return dir === 'asc' ? 1 : -1;
+    return 0;
+  });
+
+  return data;
+}
+
+function sortTable() {
+  const val = document.getElementById('sortBy').value;
+  const [col, dir] = val.split('-');
+  currentSort = { col, dir };
+  updateHeaderClasses(col, dir);
+  renderTable(getFilteredSorted());
+}
+
+function sortByCol(col) {
+  if (currentSort.col === col) {
+    currentSort.dir = currentSort.dir === 'asc' ? 'desc' : 'asc';
+  } else {
+    currentSort = { col, dir: col === 'score' ? 'desc' : 'asc' };
+  }
+  updateDropdown();
+  updateHeaderClasses(currentSort.col, currentSort.dir);
+  renderTable(getFilteredSorted());
+}
+
+function updateDropdown() {
+  const sel = document.getElementById('sortBy');
+  const target = `${currentSort.col}-${currentSort.dir}`;
+  for (let opt of sel.options) {
+    if (opt.value === target) { sel.value = target; return; }
+  }
+}
+
+function updateHeaderClasses(col, dir) {
+  document.querySelectorAll('thead th').forEach(th => {
+    th.classList.remove('sorted-asc', 'sorted-desc');
+  });
+  const colMap = { name: 0, contact: 1, company: 2, score: 3, tier: 4, owner: 5 };
+  const idx = colMap[col];
+  if (idx !== undefined) {
+    const th = document.querySelectorAll('thead th')[idx];
+    if (th) th.classList.add(dir === 'asc' ? 'sorted-asc' : 'sorted-desc');
+  }
+}
+
+function filterTable() {
+  filterOwner = document.getElementById('filterOwner').value;
+  renderTable(getFilteredSorted());
+}
+
+renderTable(getFilteredSorted());
+</script>
+</body>
+</html>

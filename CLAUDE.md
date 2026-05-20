@@ -114,6 +114,9 @@ You operate with persistent context across sessions.
 │   ├── personal-info.md          # Blake's role and working style
 │   ├── content-sources.md        # Reference sources for content and research
 │   └── competitor-positioning.md # Competitor analysis and differentiation rules
+├── brand/
+│   ├── guidelines.md             # Brand rules, colours, tone, typography, templates
+│   └── assets.md                 # Asset inventory — what exists, what's needed
 ├── memory/                # Daily session logs (YYYY-MM-DD.md)
 ├── plans/                 # Implementation plans from /create-plan
 ├── tasks/

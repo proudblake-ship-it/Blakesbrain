@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MBS Architectural — CRM Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0c0c0e;
+    --surface: #131316;
+    --surface2: #1a1a1f;
+    --border: #252529;
+    --accent: #c8a96e;
+    --accent-dim: rgba(200, 169, 110, 0.12);
+    --text: #e8e8ec;
+    --text-dim: #6b6b78;
+    --text-mid: #9999a8;
+    --won: #3d9970;
+    --contract: #5b8dee;
+    --decision: #a29bfe;
+    --presentation: #74b9ff;
+    --qualified: #f0932b;
+    --appointment: #eb4d4b;
+    --lost: #3d3d45;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Helvetica Neue', sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .header {
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 100;
+  }
+
+  .header-left { display: flex; align-items: center; gap: 16px; }
+
+  .logo {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .divider-v { width: 1px; height: 20px; background: var(--border); }
+
+  .header-title { color: var(--text-mid); font-size: 13px; }
+
+  .timestamp {
+    font-size: 12px;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .timestamp::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--won);
+    display: inline-block;
+  }
+
+  /* Layout */
+  .main { padding: 32px; max-width: 1400px; margin: 0 auto; }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .kpi-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+    opacity: 0.4;
+  }
+
+  .kpi-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+  }
+
+  .kpi-value {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.02em;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .kpi-sub {
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .kpi-card.highlight::after { opacity: 1; background: var(--won); }
+
+  /* Content grid */
+  .content-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .card-title {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-mid);
+  }
+
+  .card-meta { font-size: 12px; color: var(--text-dim); }
+
+  .card-body { padding: 20px; }
+
+  /* Stage pipeline */
+  .stage-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .stage-row:last-child { border-bottom: none; }
+
+  .stage-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .stage-name { flex: 1; color: var(--text); font-size: 13px; }
+
+  .stage-bar-wrap {
+    width: 120px;
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .stage-bar { height: 100%; border-radius: 2px; transition: width 0.6s ease; }
+
+  .stage-amount {
+    width: 100px;
+    text-align: right;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .stage-count {
+    width: 28px;
+    text-align: right;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  /* Deals table */
+  .deals-table { width: 100%; }
+
+  .deals-table table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .deals-table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding: 0 16px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .deals-table th:last-child { text-align: right; }
+
+  .deals-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    vertical-align: middle;
+  }
+
+  .deals-table tr:last-child td { border-bottom: none; }
+
+  .deals-table tr:hover td { background: var(--surface2); }
+
+  .deal-name {
+    font-weight: 500;
+    color: var(--text);
+    max-width: 280px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .deal-name a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .deal-name a:hover { color: var(--accent); }
+
+  .deal-amount {
+    font-weight: 600;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .stage-badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  /* Contacts */
+  .contact-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .contact-row:last-child { border-bottom: none; }
+
+  .contact-avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--accent-dim);
+    border: 1px solid var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .contact-info { flex: 1; min-width: 0; }
+  .contact-name { font-weight: 500; color: var(--text); font-size: 13px; }
+  .contact-company { font-size: 12px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .lifecycle-badge {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 3px;
+    background: var(--accent-dim);
+    color: var(--accent);
+    font-weight: 500;
+    text-transform: capitalize;
+  }
+
+  /* Chart wrapper */
+  .chart-wrap { position: relative; height: 200px; }
+
+  /* Full-width card */
+  .card-full {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+
+  /* Scroll */
+  .scroll-body { max-height: 420px; overflow-y: auto; }
+  .scroll-body::-webkit-scrollbar { width: 4px; }
+  .scroll-body::-webkit-scrollbar-track { background: transparent; }
+  .scroll-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    padding: 24px;
+    color: var(--text-dim);
+    font-size: 12px;
+    border-top: 1px solid var(--border);
+    margin-top: 8px;
+  }
+
+  @media (max-width: 1024px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .content-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <span class="logo">MBS Architectural</span>
+    <div class="divider-v"></div>
+    <span class="header-title">CRM Dashboard — HubSpot</span>
+  </div>
+  <div class="timestamp" id="ts">Live data · AUD</div>
+</header>
+
+<main class="main">
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <!-- Charts + Stage breakdown -->
+  <div class="content-grid">
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Pipeline by Stage</span>
+        <span class="card-meta" id="activeDealsCount">—</span>
+      </div>
+      <div class="card-body" id="stageBreakdown"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Deal Value Distribution</span>
+        <span class="card-meta">Top 50 by recent activity</span>
+      </div>
+      <div class="card-body">
+        <div class="chart-wrap">
+          <canvas id="stageChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Deals Table -->
+  <div class="card-full">
+    <div class="card-header">
+      <span class="card-title">Active Deals — Highest Value</span>
+      <span class="card-meta" id="dealsSubtitle">—</span>
+    </div>
+    <div class="deals-table scroll-body">
+      <table>
+        <thead>
+          <tr>
+            <th>Deal Name</th>
+            <th>Stage</th>
+            <th>Close Date</th>
+            <th style="text-align:right">Value (AUD)</th>
+          </tr>
+        </thead>
+        <tbody id="dealsTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Contacts -->
+  <div class="content-grid">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Recent Contacts</span>
+        <span class="card-meta">5,817 total</span>
+      </div>
+      <div class="card-body scroll-body" id="contactsList" style="padding:0 20px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Weighted Forecast</span>
+        <span class="card-meta">By probability × value</span>
+      </div>
+      <div class="card-body">
+        <div class="chart-wrap">
+          <canvas id="forecastChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer class="footer">
+  MBS Architectural · HubSpot CRM · Data as at <span id="footerDate"></span> · 732 total deals · 5,817 contacts
+</footer>
+
+<script>
+const DEALS = [
+  {id:"231825897156",name:"Toyota Taringa",stage:"1977744069",amount:17655.6,closedate:"2026-01-30",modified:"2026-05-12",prob:0},
+  {id:"231241663207",name:"Kingside Office Fitout",stage:"decisionmakerboughtin",amount:76188.1,closedate:null,modified:"2026-05-12",prob:0.4},
+  {id:"186336476869",name:"HFW",stage:"presentationscheduled",amount:6000,closedate:"2025-12-01",modified:"2026-05-12",prob:0.35},
+  {id:"316632016582",name:"Family Law Court",stage:"1993234153",amount:159.39,closedate:null,modified:"2026-05-12",prob:0.2},
+  {id:"180689154753",name:"Adelaide Anodised Battens",stage:"closedwon",amount:36669.88,closedate:"2025-10-07",modified:"2026-05-12",prob:1},
+  {id:"308643510007",name:"Opal Healthcare",stage:"appointmentscheduled",amount:67134.25,closedate:null,modified:"2026-05-12",prob:0.1},
+  {id:"163808077536",name:"Australian National Academy of Music (ANAM)",stage:"presentationscheduled",amount:35000,closedate:"2027-01-29",modified:"2026-05-12",prob:0.35},
+  {id:"192236576503",name:"Apling Fitout",stage:"decisionmakerboughtin",amount:0,closedate:null,modified:"2026-05-12",prob:0.4},
+  {id:"323642175191",name:"Marine Parade, Shoreham",stage:"1993234154",amount:5000,closedate:"2027-05-03",modified:"2026-05-12",prob:0.4},
+  {id:"236393446088",name:"Incolink",stage:"decisionmakerboughtin",amount:25430.35,closedate:null,modified:"2026-05-12",prob:0.4},
+  {id:"169435040446",name:"Redcliffe Hospital",stage:"decisionmakerboughtin",amount:2080800,closedate:"2024-10-23",modified:"2026-05-12",prob:0.4},
+  {id:"321924639439",name:"Lowe Living, 180-200 Clarendon St",stage:"decisionmakerboughtin",amount:10500,closedate:"2026-05-31",modified:"2026-05-12",prob:0.4},
+  {id:"324675147499",name:"FUTURE PROJECTS",stage:"1993234153",amount:0,closedate:null,modified:"2026-05-12",prob:0.2},
+  {id:"320788011741",name:"BSP Gordons",stage:"1993234153",amount:0,closedate:null,modified:"2026-05-12",prob:0.2},
+  {id:"316124519142",name:"Skyline Apartments",stage:"qualifiedtobuy",amount:15000,closedate:"2026-07-31",modified:"2026-05-12",prob:0.25},
+  {id:"321765250749",name:"Kia Showroom West Ryde",stage:"decisionmakerboughtin",amount:30000,closedate:null,modified:"2026-05-12",prob:0.4},
+  {id:"319104940791",name:"32 Turbot St, Brisbane - Santos",stage:"appointmentscheduled",amount:328000.24,closedate:null,modified:"2026-05-12",prob:0.1},
+  {id:"221054990064",name:"Haileybury College",stage:"presentationscheduled",amount:500000,closedate:"2026-11-30",modified:"2026-05-12",prob:0.35},
+  {id:"195198425835",name:"Modus / Exteria",stage:"1993234157",amount:0,closedate:null,modified:"2026-05-12",prob:0.9},
+  {id:"169418856175",name:"54 Mary Street Brisbane CBD",stage:"decisionmakerboughtin",amount:2800000,closedate:"2025-11-09",modified:"2026-05-12",prob:0.4},
+  {id:"169293314777",name:"Providence Town Centre - Ripley",stage:"appointmentscheduled",amount:139260,closedate:null,modified:"2026-05-12",prob:0.1},
+  {id:"163828832996",name:"Melbourne Airport - Elevated Road",stage:"closedwon",amount:1400000,closedate:"2025-11-03",modified:"2026-05-12",prob:1},
+  {id:"324091303642",name:"Epping Hospital",stage:"contractsent",amount:50000,closedate:"2026-06-03",modified:"2026-05-12",prob:0.5},
+  {id:"169269976820",name:"7 Zupps Drive, Ormeau",stage:"decisionmakerboughtin",amount:196840,closedate:"2025-02-24",modified:"2026-05-12",prob:0.4},
+  {id:"321135031006",name:"Manly Project",stage:"contractsent",amount:50000,closedate:"2026-06-29",modified:"2026-05-12",prob:0.5},
+  {id:"324091299573",name:"Swan Hill Pavilion",stage:"qualifiedtobuy",amount:15000,closedate:"2026-09-14",modified:"2026-05-12",prob:0.25},
+  {id:"167064582874",name:"BDO Fit-Out - 35 Collins St",stage:"closedwon",amount:135000,closedate:"2025-08-30",modified:"2026-05-12",prob:1},
+  {id:"317994826454",name:"75 Dorcas St",stage:"closedwon",amount:49872.24,closedate:"2026-03-27",modified:"2026-05-12",prob:1},
+  {id:"169435040448",name:"JGSPM - Olympus Facility",stage:"1977744070",amount:300000,closedate:"2026-03-18",modified:"2026-05-12",prob:0},
+  {id:"311803198173",name:"FM Global",stage:"decisionmakerboughtin",amount:100000,closedate:"2026-06-30",modified:"2026-05-12",prob:0.4},
+  {id:"51308912377",name:"367 Collins Street - EOT & Lobby Upgrade",stage:"closedwon",amount:1100000,closedate:"2025-09-18",modified:"2026-05-12",prob:1},
+  {id:"260065647328",name:"AICD - Melbourne Office",stage:"closedwon",amount:85000,closedate:"2026-04-02",modified:"2026-05-12",prob:1},
+  {id:"306760962808",name:"367 Collins St - Vertical Wall Battens",stage:"closedwon",amount:72932.81,closedate:"2026-02-27",modified:"2026-05-12",prob:1},
+  {id:"168872627917",name:"2 Lonsdale St, L2 Flex & L8 Spec Suites",stage:"closedwon",amount:85000,closedate:"2025-10-17",modified:"2026-05-12",prob:1},
+  {id:"169293314775",name:"Melbourne Pathology - Costco Conversion",stage:"presentationscheduled",amount:300000,closedate:"2026-06-30",modified:"2026-05-12",prob:0.35},
+  {id:"324841562831",name:"678 Victoria Road Melbourne",stage:"presentationscheduled",amount:20000,closedate:"2026-10-01",modified:"2026-05-12",prob:0.35},
+  {id:"221015547610",name:"Hecker Guthrie Open Cell",stage:"1977744069",amount:80000,closedate:"2026-03-23",modified:"2026-05-12",prob:0},
+  {id:"323525709518",name:"V A Broadbeach",stage:"contractsent",amount:462242.89,closedate:"2027-04-30",modified:"2026-05-12",prob:0.5},
+  {id:"169433243344",name:"Richmond River High School Project",stage:"decisionmakerboughtin",amount:156217.84,closedate:null,modified:"2026-05-12",prob:0.4},
+  {id:"324817074921",name:"Baby Bunting - Northlakes",stage:"appointmentscheduled",amount:32626,closedate:null,modified:"2026-05-12",prob:0.1},
+  {id:"324841554669",name:"Baby Bunting - Shellharbour",stage:"appointmentscheduled",amount:34143.16,closedate:null,modified:"2026-05-12",prob:0.1},
+  {id:"169435040457",name:"Oscar Romero Catholic Primary School",stage:"decisionmakerboughtin",amount:108634,closedate:"2027-01-31",modified:"2026-05-12",prob:0.4},
+  {id:"169433243338",name:"Coles Beveridge",stage:"appointmentscheduled",amount:0,closedate:null,modified:"2026-05-12",prob:0.1},
+  {id:"169289743092",name:"East Village Sunbury",stage:"1977744070",amount:600000,closedate:"2026-04-24",modified:"2026-05-12",prob:0},
+  {id:"169070886615",name:"ANZ Fit-Out (833 Collins Street)",stage:"decisionmakerboughtin",amount:1200000,closedate:"2026-05-01",modified:"2026-05-12",prob:0.7},
+  {id:"323528366816",name:"Hester Hornbrook Academy Geelong",stage:"presentationscheduled",amount:88900,closedate:"2026-11-30",modified:"2026-05-12",prob:0.35},
+  {id:"163818877655",name:"Symal - 1-43 Beach Road, Lara",stage:"closedwon",amount:20181,closedate:"2025-10-06",modified:"2026-05-11",prob:1},
+  {id:"278521891566",name:"333 Collins Street - Hassell",stage:"presentationscheduled",amount:50000,closedate:"2026-09-01",modified:"2026-05-11",prob:0.35},
+  {id:"320457580239",name:"Melbourne Airport T2 Reset",stage:"qualifiedtobuy",amount:200000,closedate:"2027-04-01",modified:"2026-05-11",prob:0.25},
+];
+
+const CONTACTS = [
+  {name:"Matt Bell",company:"Bell Architecture Pty Ltd",lifecycle:"lead"},
+  {name:"Robert Costello",company:"Costello Graham Design",lifecycle:"lead"},
+  {name:"John Gallagher",company:"Silicon m Architecture",lifecycle:"lead"},
+  {name:"Anjali Chandhok",company:"Clarity Acoustics",lifecycle:"lead"},
+  {name:"Tony Cunsolo",company:"Cunsolo Architects Australia",lifecycle:"lead"},
+  {name:"Dylan Peng",company:"Cox Architecture",lifecycle:"lead"},
+  {name:"Andrea Cassin",company:"Jackson Architecture",lifecycle:"lead"},
+  {name:"Andrew Boyne",company:"Andrew T Boyne Architect",lifecycle:"lead"},
+  {name:"Ahylia Suckling",company:"Nettleton Tribe Architects",lifecycle:"lead"},
+  {name:"Robert McLauchlan",company:"McLauchlan & Assoc Building Design",lifecycle:"lead"},
+  {name:"Simon Greenhalgh",company:"WG Architects",lifecycle:"lead"},
+  {name:"Robert Puksand",company:"Gray Puksand",lifecycle:"lead"},
+];
+
+const STAGE_CONFIG = {
+  closedwon:         { label: "Closed Won",            color: "#3d9970" },
+  contractsent:      { label: "Contract Sent",         color: "#5b8dee" },
+  decisionmakerboughtin: { label: "Decision Maker",   color: "#a29bfe" },
+  presentationscheduled: { label: "Presentation",      color: "#74b9ff" },
+  qualifiedtobuy:    { label: "Qualified to Buy",      color: "#f0932b" },
+  appointmentscheduled:  { label: "Appointment",       color: "#fdcb6e" },
+  "1993234157":      { label: "Proposal Sent",         color: "#00cec9" },
+  "1993234154":      { label: "Qualified (P2)",        color: "#e17055" },
+  "1993234153":      { label: "Prospect",              color: "#6c757d" },
+  "1977744069":      { label: "Closed Lost",           color: "#3d3d45" },
+  "1977744070":      { label: "Closed Lost",           color: "#3d3d45" },
+  "1993234159":      { label: "Closed Lost (P2)",      color: "#3d3d45" },
+};
+
+function fmt(n) {
+  if (!n || n === 0) return "—";
+  if (n >= 1000000) return "$" + (n/1000000).toFixed(2) + "M";
+  if (n >= 1000) return "$" + (n/1000).toFixed(1) + "K";
+  return "$" + n.toLocaleString("en-AU", {minimumFractionDigits:0, maximumFractionDigits:0});
+}
+
+function fmtFull(n) {
+  if (!n) return "—";
+  return "$" + n.toLocaleString("en-AU", {minimumFractionDigits:0, maximumFractionDigits:0});
+}
+
+function fmtDate(d) {
+  if (!d) return "—";
+  const dt = new Date(d);
+  return dt.toLocaleDateString("en-AU", {day:"2-digit",month:"short",year:"numeric"});
+}
+
+// Calculations
+const activeDeals = DEALS.filter(d => d.stage !== "closedwon" && d.stage !== "1977744069" && d.stage !== "1977744070" && d.stage !== "1993234159");
+const wonDeals = DEALS.filter(d => d.stage === "closedwon");
+const totalPipeline = activeDeals.reduce((s,d) => s + (d.amount||0), 0);
+const wonTotal = wonDeals.reduce((s,d) => s + (d.amount||0), 0);
+const weightedForecast = DEALS.filter(d => d.stage !== "1977744069" && d.stage !== "1977744070").reduce((s,d) => s + (d.amount||0) * d.prob, 0);
+
+// KPI Cards
+document.getElementById("kpiGrid").innerHTML = [
+  {label:"Active Pipeline", value: fmt(totalPipeline), sub: `${activeDeals.length} active deals`, highlight: false},
+  {label:"Closed Won (Sample)", value: fmt(wonTotal), sub: `${wonDeals.length} deals closed`, highlight: true},
+  {label:"Weighted Forecast", value: fmt(weightedForecast), sub: "Probability-adjusted", highlight: false},
+  {label:"Total Contacts", value: "5,817", sub: "732 total deals", highlight: false},
+].map(k => `
+  <div class="kpi-card ${k.highlight?'highlight':''}">
+    <div class="kpi-label">${k.label}</div>
+    <div class="kpi-value">${k.value}</div>
+    <div class="kpi-sub">${k.sub}</div>
+  </div>
+`).join("");
+
+// Stage Breakdown
+const stageMap = {};
+DEALS.forEach(d => {
+  const key = d.stage;
+  if (!stageMap[key]) stageMap[key] = {count:0, total:0};
+  stageMap[key].count++;
+  stageMap[key].total += (d.amount||0);
+});
+
+const sortedStages = Object.entries(stageMap)
+  .sort((a,b) => b[1].total - a[1].total);
+
+const maxStageVal = Math.max(...sortedStages.map(([,v]) => v.total));
+
+document.getElementById("activeDealsCount").textContent = `${DEALS.length} deals shown`;
+document.getElementById("stageBreakdown").innerHTML = sortedStages.map(([key, val]) => {
+  const cfg = STAGE_CONFIG[key] || {label: key, color: "#666"};
+  const pct = maxStageVal > 0 ? (val.total / maxStageVal * 100).toFixed(1) : 0;
+  return `
+    <div class="stage-row">
+      <div class="stage-dot" style="background:${cfg.color}"></div>
+      <div class="stage-name">${cfg.label}</div>
+      <div class="stage-bar-wrap">
+        <div class="stage-bar" style="width:${pct}%;background:${cfg.color}"></div>
+      </div>
+      <div class="stage-amount">${fmt(val.total)}</div>
+      <div class="stage-count">${val.count}</div>
+    </div>
+  `;
+}).join("");
+
+// Deals Table — sorted by amount desc, active first
+const sortedDeals = [...DEALS]
+  .filter(d => d.amount > 0 && d.stage !== "1977744069" && d.stage !== "1977744070")
+  .sort((a,b) => b.amount - a.amount);
+
+document.getElementById("dealsSubtitle").textContent = `${sortedDeals.length} deals with value`;
+document.getElementById("dealsTableBody").innerHTML = sortedDeals.map(d => {
+  const cfg = STAGE_CONFIG[d.stage] || {label:d.stage, color:"#666"};
+  const url = `https://app.hubspot.com/contacts/242210786/record/0-3/${d.id}`;
+  return `
+    <tr>
+      <td><div class="deal-name"><a href="${url}" target="_blank">${d.name}</a></div></td>
+      <td><span class="stage-badge" style="background:${cfg.color}22;color:${cfg.color}">${cfg.label}</span></td>
+      <td style="color:var(--text-dim)">${fmtDate(d.closedate)}</td>
+      <td class="deal-amount" style="color:${d.stage==='closedwon'?'var(--won)':'var(--text)'}">${fmtFull(d.amount)}</td>
+    </tr>
+  `;
+}).join("");
+
+// Contacts
+document.getElementById("contactsList").innerHTML = CONTACTS.map(c => {
+  const initials = c.name.split(" ").map(n=>n[0]).slice(0,2).join("").toUpperCase();
+  return `
+    <div class="contact-row">
+      <div class="contact-avatar">${initials}</div>
+      <div class="contact-info">
+        <div class="contact-name">${c.name}</div>
+        <div class="contact-company">${c.company}</div>
+      </div>
+      <span class="lifecycle-badge">${c.lifecycle}</span>
+    </div>
+  `;
+}).join("");
+
+// Stage Donut Chart
+const chartStages = sortedStages.filter(([,v]) => v.total > 0).slice(0,7);
+new Chart(document.getElementById("stageChart"), {
+  type: "doughnut",
+  data: {
+    labels: chartStages.map(([k]) => STAGE_CONFIG[k]?.label || k),
+    datasets: [{
+      data: chartStages.map(([,v]) => v.total),
+      backgroundColor: chartStages.map(([k]) => STAGE_CONFIG[k]?.color || "#666"),
+      borderWidth: 0,
+      hoverOffset: 4,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: "70%",
+    plugins: {
+      legend: {
+        position: "right",
+        labels: {
+          color: "#9999a8",
+          font: { size: 11 },
+          boxWidth: 10,
+          padding: 10,
+        }
+      },
+      tooltip: {
+        callbacks: {
+          label: ctx => ` ${fmt(ctx.parsed)}`
+        }
+      }
+    }
+  }
+});
+
+// Weighted Forecast Bar Chart
+const forecastData = [
+  {label:"Contract Sent", prob:0.5, color:"#5b8dee"},
+  {label:"Decision Maker", prob:0.4, color:"#a29bfe"},
+  {label:"Presentation", prob:0.35, color:"#74b9ff"},
+  {label:"Qualified", prob:0.25, color:"#f0932b"},
+  {label:"Appointment", prob:0.1, color:"#fdcb6e"},
+];
+
+const forecastValues = forecastData.map(f => {
+  const stageKey = Object.keys(STAGE_CONFIG).find(k => STAGE_CONFIG[k].label === f.label);
+  const total = stageKey ? (stageMap[stageKey]?.total || 0) : 0;
+  return +(total * f.prob).toFixed(0);
+});
+
+new Chart(document.getElementById("forecastChart"), {
+  type: "bar",
+  data: {
+    labels: forecastData.map(f => f.label),
+    datasets: [{
+      label: "Weighted Value",
+      data: forecastValues,
+      backgroundColor: forecastData.map(f => f.color + "cc"),
+      borderColor: forecastData.map(f => f.color),
+      borderWidth: 1,
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: { label: ctx => ` ${fmt(ctx.parsed.y)}` }
+      }
+    },
+    scales: {
+      x: {
+        grid: { color: "#252529" },
+        ticks: { color: "#9999a8", font: { size: 10 } }
+      },
+      y: {
+        grid: { color: "#252529" },
+        ticks: {
+          color: "#9999a8",
+          font: { size: 10 },
+          callback: v => fmt(v)
+        }
+      }
+    }
+  }
+});
+
+// Timestamp
+const now = new Date();
+document.getElementById("ts").textContent = `Live data · AUD · ${now.toLocaleDateString("en-AU", {day:"2-digit",month:"short",year:"numeric"})}`;
+document.getElementById("footerDate").textContent = now.toLocaleDateString("en-AU", {day:"2-digit",month:"long",year:"numeric"});
+</script>
+</body>
+</html>

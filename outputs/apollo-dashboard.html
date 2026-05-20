@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apollo Pricing Calculator — MBS Architectural</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #222636;
+    --border: #2e3347;
+    --accent: #4f8ef7;
+    --accent2: #6dd5a0;
+    --text: #e4e8f0;
+    --muted: #7a8299;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --success: #10b981;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-left h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+  .header-left p { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .header-right { display: flex; gap: 14px; align-items: center; }
+  .badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+  }
+  .badge span { font-size: 10px; color: var(--muted); }
+  .badge strong { font-size: 13px; color: var(--accent2); font-weight: 600; }
+
+  .layout { display: flex; min-height: calc(100vh - 60px); }
+
+  .sidebar {
+    width: 196px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 16px 0;
+    position: sticky;
+    top: 60px;
+    height: calc(100vh - 60px);
+    overflow-y: auto;
+  }
+  .sidebar-section { padding: 0 12px; margin-bottom: 8px; }
+  .sidebar-label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    padding: 8px 4px 4px;
+  }
+  .nav-btn {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    color: var(--muted);
+    padding: 7px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12.5px;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .nav-btn:hover { background: var(--surface2); color: var(--text); }
+  .nav-btn.active { background: var(--accent); color: #fff; font-weight: 500; }
+
+  .main { flex: 1; padding: 24px 28px; overflow-y: auto; }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .section-title { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+  .section-desc { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .card-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .card-value { font-size: 22px; font-weight: 600; color: var(--accent2); }
+  .card-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .table-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .table-header-note { font-size: 10px; color: var(--muted); font-weight: 400; }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    background: var(--surface2);
+    padding: 9px 14px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  th.right, td.right { text-align: right; }
+  th.center, td.center { text-align: center; }
+  td { padding: 9px 14px; border-top: 1px solid var(--border); color: var(--text); white-space: nowrap; }
+  tr:hover td { background: var(--surface2); }
+  .td-name { font-weight: 500; }
+  .td-muted { color: var(--muted); font-size: 11px; }
+  .td-cost { color: var(--warning); font-weight: 500; }
+  .td-sell { color: var(--accent2); font-weight: 500; }
+  .td-highlight { color: var(--accent); font-weight: 600; }
+  .section-divider td {
+    background: var(--surface2) !important;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 6px 14px;
+    border-top: 1px solid var(--border);
+  }
+
+  .tag {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .tag-te { background: #2d4a1e; color: #6dd5a0; }
+  .tag-ppc { background: #1a2d4a; color: #4f8ef7; }
+  .tag-spc { background: #2d2a1e; color: #f59e0b; }
+  .tag-mill { background: #1e2230; color: #9aa5bb; }
+
+  .colour-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .colour-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .colour-card-title { font-size: 12px; font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+  .colour-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .colour-card ul { list-style: none; font-size: 11px; color: var(--muted); line-height: 1.8; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media(max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+
+  .mup-selector { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+  .mup-btn {
+    padding: 5px 12px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 500;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .mup-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .mup-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .mup-label { font-size: 12px; color: var(--muted); }
+
+  .note { font-size: 11px; color: var(--muted); font-style: italic; padding: 8px 0; }
+  .sub-title { font-size: 14px; font-weight: 600; margin: 20px 0 12px; color: var(--text); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>Apollo Pricing Calculator</h1>
+    <p>MBS Architectural &mdash; Internal Use Only &middot; Updated May 2025</p>
+  </div>
+  <div class="header-right">
+    <div class="badge"><span>Monthly LME</span><strong>$8.85 / kg</strong></div>
+    <div class="badge"><span>Min Order</span><strong>250 kg</strong></div>
+    <div class="badge"><span>Orders QLD</span><strong>07 2116 0717</strong></div>
+    <div class="badge"><span>Orders Other States</span><strong>03 9580 7800</strong></div>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Overview</div>
+      <button class="nav-btn active" onclick="show('overview', this)">Summary</button>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Product Systems</div>
+      <button class="nav-btn" onclick="show('two-piece', this)">Two-Piece Battens</button>
+      <button class="nav-btn" onclick="show('concealed-alm', this)">Concealed — Alum.</button>
+      <button class="nav-btn" onclick="show('concealed-timber', this)">Concealed — Timber</button>
+      <button class="nav-btn" onclick="show('poly', this)">Poly Fins</button>
+      <button class="nav-btn" onclick="show('soffit', this)">Soffit Liner</button>
+      <button class="nav-btn" onclick="show('quickclad', this)">Quick Clad</button>
+      <button class="nav-btn" onclick="show('waffle', this)">Waffle Ceiling</button>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Reference</div>
+      <button class="nav-btn" onclick="show('finishing', this)">Finishing Prices</button>
+      <button class="nav-btn" onclick="show('end-caps', this)">End Caps</button>
+      <button class="nav-btn" onclick="show('products', this)">Product Register</button>
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <!-- OVERVIEW -->
+    <div class="section active" id="overview">
+      <div class="section-title">Apollo System &mdash; Pricing Overview</div>
+      <div class="section-desc">All systems at a glance. Select a product system in the sidebar for full pricing tables.</div>
+
+      <div class="cards">
+        <div class="card"><div class="card-label">LME Rate</div><div class="card-value">$8.85</div><div class="card-sub">Per kg &middot; May 2025</div></div>
+        <div class="card"><div class="card-label">Two-Piece 50d&times;25w (40% MUP)</div><div class="card-value">$165</div><div class="card-sub">TE/TE per 6m length</div></div>
+        <div class="card"><div class="card-label">Two-Piece 50d&times;50w (40% MUP)</div><div class="card-value">$227</div><div class="card-sub">TE/TE per 6m length</div></div>
+        <div class="card"><div class="card-label">Soffit Liner (40% MUP)</div><div class="card-value">$227</div><div class="card-sub">Per m²</div></div>
+        <div class="card"><div class="card-label">Quick Clad (40% MUP)</div><div class="card-value">$386</div><div class="card-sub">Per m²</div></div>
+        <div class="card"><div class="card-label">Waffle 450&times;450 (40% MUP)</div><div class="card-value">$374</div><div class="card-sub">Per m²</div></div>
+        <div class="card"><div class="card-label">Waffle 600&times;600 (40% MUP)</div><div class="card-value">$255</div><div class="card-sub">Per m²</div></div>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">System Comparison &mdash; MBS Cost vs. Sell Price at Key Markups</div>
+        <table>
+          <thead>
+            <tr>
+              <th>System</th><th>Unit</th>
+              <th class="right">MBS Cost</th>
+              <th class="right">35% MUP</th>
+              <th class="right">40% MUP</th>
+              <th class="right">45% MUP</th>
+              <th class="right">50% MUP</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="section-divider"><td colspan="7">Two-Piece Battens (6m length &mdash; Timber Effect / Timber Effect)</td></tr>
+            <tr><td class="td-name">50d &times; 25w</td><td class="td-muted">6m</td><td class="right td-cost">$117.94</td><td class="right">$159.22</td><td class="right td-highlight">$165.11</td><td class="right">$171.01</td><td class="right">$176.91</td></tr>
+            <tr><td class="td-name">50d &times; 50w</td><td class="td-muted">6m</td><td class="right td-cost">$162.21</td><td class="right">$218.98</td><td class="right td-highlight">$227.09</td><td class="right">$235.20</td><td class="right">$243.31</td></tr>
+            <tr><td class="td-name">100d &times; 50w</td><td class="td-muted">6m</td><td class="right td-cost">$224.71</td><td class="right">$303.36</td><td class="right td-highlight">$314.60</td><td class="right">$325.83</td><td class="right">$337.07</td></tr>
+            <tr><td class="td-name">150d &times; 50w</td><td class="td-muted">6m</td><td class="right td-cost">$309.76</td><td class="right">$418.17</td><td class="right td-highlight">$433.66</td><td class="right">$449.15</td><td class="right">$464.63</td></tr>
+            <tr class="section-divider"><td colspan="7">Soffit Liner</td></tr>
+            <tr><td class="td-name">V-Groove + Timber Effect (&ge;1,200 L/M)</td><td class="td-muted">m&sup2;</td><td class="right td-cost">$162.28</td><td class="right">$210.96</td><td class="right td-highlight">$227.19</td><td class="right">$235.31</td><td class="right">&mdash;</td></tr>
+            <tr class="section-divider"><td colspan="7">Quick Clad</td></tr>
+            <tr><td class="td-name">Backing Plate + 18d&times;30w Batten (TE &lt;1,200 L/M)</td><td class="td-muted">m&sup2;</td><td class="right td-cost">$275.84</td><td class="right">$372.38</td><td class="right td-highlight">$386.18</td><td class="right">$399.97</td><td class="right">$413.76</td></tr>
+            <tr class="section-divider"><td colspan="7">Waffle Ceiling (150mm batten)</td></tr>
+            <tr><td class="td-name">450 &times; 450mm module</td><td class="td-muted">m&sup2;</td><td class="right td-cost">$267.38</td><td class="right">&mdash;</td><td class="right td-highlight">$374.34</td><td class="right">$387.70</td><td class="right">$401.07</td></tr>
+            <tr><td class="td-name">600 &times; 600mm module</td><td class="td-muted">m&sup2;</td><td class="right td-cost">$181.83</td><td class="right">&mdash;</td><td class="right td-highlight">$254.57</td><td class="right">$263.66</td><td class="right">$272.75</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">All pricing ex-works, excl. GST, freight, and installation. Timber Effect pricing assumes &ge;1,200 L/M unless noted. For Concealed systems, prices vary by project area &mdash; see individual system tabs.</p>
+    </div>
+
+    <!-- TWO-PIECE -->
+    <div class="section" id="two-piece">
+      <div class="section-title">Two-Piece Batten System</div>
+      <div class="section-desc">Cover plate + back plate pricing per 6,000mm length. Toggle markup to update sell prices.</div>
+
+      <div class="mup-selector">
+        <span class="mup-label">Markup:</span>
+        <button class="mup-btn" onclick="setMup(35, this)">35%</button>
+        <button class="mup-btn active" onclick="setMup(40, this)">40%</button>
+        <button class="mup-btn" onclick="setMup(45, this)">45%</button>
+        <button class="mup-btn" onclick="setMup(50, this)">50%</button>
+        <button class="mup-btn" onclick="setMup(55, this)">55%</button>
+        <button class="mup-btn" onclick="setMup(60, this)">60%</button>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">
+          Combo Sell Prices &mdash; 6m Length (Cover + Back Plate)
+          <span class="table-header-note">Active MUP: <span id="tp-mup-label">40%</span></span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Size</th><th>Cover Finish</th><th>Back Finish</th>
+              <th class="right">MBS Cost / 6m</th>
+              <th class="right">Sell / 6m</th>
+              <th class="right">L/M Rate</th>
+            </tr>
+          </thead>
+          <tbody id="tp-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">End Cap Sell Prices (per unit &mdash; 40% MUP)</div>
+        <table>
+          <thead>
+            <tr><th>Size</th><th class="right">Powdercoated</th><th class="right">Timber Effect</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="td-name">50d &times; 25w</td><td class="right td-sell">$6.51</td><td class="right td-sell">$6.86</td></tr>
+            <tr><td class="td-name">50d &times; 50w</td><td class="right td-sell">$6.58</td><td class="right td-sell">$7.42</td></tr>
+            <tr><td class="td-name">100d &times; 50w</td><td class="right td-sell">$8.26</td><td class="right td-sell">$9.10</td></tr>
+            <tr><td class="td-name">150d &times; 50w</td><td class="right td-sell">$9.80</td><td class="right td-sell">$11.62</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="two-col">
+        <div class="table-wrap">
+          <div class="table-header">Base Plate MBS Costs (per L/M)</div>
+          <table>
+            <thead><tr><th>Product</th><th class="right">Mill</th><th class="right">Std PPC</th><th class="right">Prem PPC</th><th class="right">Timber Effect</th></tr></thead>
+            <tbody>
+              <tr><td>25mm Wide</td><td class="right td-muted">$1.96</td><td class="right">$4.16</td><td class="right">$4.95</td><td class="right td-cost">$6.61</td></tr>
+              <tr><td>50mm Wide</td><td class="right td-muted">$6.06</td><td class="right">$8.70</td><td class="right">$9.66</td><td class="right td-cost">$11.46</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <div class="table-header">Cover Plate MBS Costs (per L/M)</div>
+          <table>
+            <thead><tr><th>Product</th><th class="right">Std PPC</th><th class="right">Prem PPC</th><th class="right">Timber Effect</th></tr></thead>
+            <tbody>
+              <tr><td>50d &times; 25w</td><td class="right">$9.64</td><td class="right">$9.99</td><td class="right td-cost">$9.99</td></tr>
+              <tr><td>50d &times; 50w</td><td class="right">$11.90</td><td class="right">$13.11</td><td class="right td-cost">$15.57</td></tr>
+              <tr><td>100d &times; 50w</td><td class="right">$21.09</td><td class="right">$22.83</td><td class="right td-cost">$25.99</td></tr>
+              <tr><td>150d &times; 50w</td><td class="right">$31.75</td><td class="right">$34.04</td><td class="right td-cost">$40.16</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">Customer Price List &mdash; Individual Items <span class="table-header-note">6,000mm lengths &middot; Item codes for quoting</span></div>
+        <table>
+          <thead><tr><th>Item Code</th><th>Description</th><th class="right">Length</th><th class="right">Unit Price</th></tr></thead>
+          <tbody>
+            <tr class="section-divider"><td colspan="4">50mm (d) &times; 25mm (w) Base Plates</td></tr>
+            <tr><td class="td-muted">APOLLO 2 P 25 B MILL 6000</td><td>25mm Wide Base Plate &mdash; Mill Finish</td><td class="right">6,000mm</td><td class="right td-sell">$16.43</td></tr>
+            <tr><td class="td-muted">APOLLO 2 P 25 B STDPPC 6000</td><td>25mm Wide Base Plate &mdash; Standard PPC</td><td class="right">6,000mm</td><td class="right td-sell">$34.91</td></tr>
+            <tr><td class="td-muted">APOLLO 2 P 25 B PREMPPC 6000</td><td>25mm Wide Base Plate &mdash; Premium PPC</td><td class="right">6,000mm</td><td class="right td-sell">$41.55</td></tr>
+            <tr><td class="td-muted">APOLLO 2 P 25 B TEPPC 6000</td><td>25mm Wide Base Plate &mdash; Timber Effect</td><td class="right">6,000mm</td><td class="right td-sell">$55.49</td></tr>
+            <tr class="section-divider"><td colspan="4">50mm (d) &times; 25mm (w) Cover Plates</td></tr>
+            <tr><td class="td-muted">APOLLO 2 P 50 X 25 C STDPPC 6000</td><td>50d &times; 25w Cover Plate &mdash; Standard PPC</td><td class="right">6,000mm</td><td class="right td-sell">$80.98</td></tr>
+            <tr><td class="td-muted">APOLLO 2 P 50 X 25 C PREMPPC 6000</td><td>50d &times; 25w Cover Plate &mdash; Premium PPC</td><td class="right">6,000mm</td><td class="right td-sell">$83.92</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Precision docking $4.00 per cut. Custom lengths on larger volumes only. Ordering: QLD ordersqld@mbsarchitectural.com.au &middot; Other States ordersvic@mbsarchitectural.com.au</p>
+    </div>
+
+    <!-- CONCEALED ALM -->
+    <div class="section" id="concealed-alm">
+      <div class="section-title">Concealed System &mdash; Aluminium Battens</div>
+      <div class="section-desc">Area-based BOM calculator. Outputs full line-item pricing per project. Sample at 142 m².</div>
+
+      <div class="cards">
+        <div class="card"><div class="card-label">Sample Area</div><div class="card-value">142 m&sup2;</div><div class="card-sub">Calculator default</div></div>
+        <div class="card"><div class="card-label">MBS Mark-Up</div><div class="card-value">40%</div><div class="card-sub">Concealed systems default</div></div>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">Calculator Inputs &mdash; Concealed (ALM)</div>
+        <table>
+          <thead><tr><th>Parameter</th><th>Current Value</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td class="td-name">Batten Size</td><td>50d &times; 25w</td><td class="td-muted">Configurable in source XLSX</td></tr>
+            <tr><td class="td-name">Finish</td><td>Timber Effect</td><td class="td-muted">Colour TBC</td></tr>
+            <tr><td class="td-name">Batten Centres</td><td>75mm</td><td class="td-muted">Affects TCR clip count and cost</td></tr>
+            <tr><td class="td-name">7mm Acoustic Backing</td><td>Yes &mdash; NRC 0.55, Black APA</td><td class="td-muted">$26.63 cost allowed</td></tr>
+            <tr><td class="td-name">25mm Blanket</td><td>No</td><td class="td-muted">Optional insulation add-on</td></tr>
+            <tr><td class="td-name">MBS Mark-Up</td><td>40%</td><td class="td-muted">Edit column Y in source file</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">Sample Component Costs &mdash; 142 m² Job</div>
+        <table>
+          <thead>
+            <tr><th>Component</th><th>Product</th><th class="right">Supplier Rate</th><th class="right">MBS Profit / Unit</th><th class="right">Sell Rate</th><th class="right">Total Price</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="td-name">Batten (Assembly)</td><td class="td-muted">50d&times;25w Alum. Batten 6000mm Timber Effect</td><td class="right td-cost">$76.14</td><td class="right">$30.46</td><td class="right td-sell">$106.60</td><td class="right td-highlight">$33,638</td></tr>
+            <tr><td class="td-name">Batten (Inventory)</td><td class="td-muted">50d&times;25w Mill Finish 6000mm</td><td class="right td-cost">$44.76</td><td class="right">$17.91</td><td class="right td-sell">$62.67</td><td class="right td-highlight">$19,775</td></tr>
+            <tr><td class="td-name">Batten (Altwood)</td><td class="td-muted">Timber Effect 6000mm</td><td class="right td-cost">$31.38</td><td class="right">$12.55</td><td class="right td-sell">$43.93</td><td class="right td-highlight">$13,863</td></tr>
+            <tr><td class="td-name">TCR Track</td><td class="td-muted">Apollo TCR 3600mm PPC Black @ 75mm ctrs</td><td class="right td-cost">$75.44</td><td class="right">$30.18</td><td class="right td-sell">$105.62</td><td class="right td-highlight">$7,638</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Full BOM with quantities available in the source XLSX. Concealed (ALM) outputs a complete line-item schedule per project area.</p>
+    </div>
+
+    <!-- CONCEALED TIMBER -->
+    <div class="section" id="concealed-timber">
+      <div class="section-title">Concealed System &mdash; Timber Battens</div>
+      <div class="section-desc">Area-based pricing for timber batten concealed clip systems. Sample at 30 m&sup2;.</div>
+
+      <div class="cards">
+        <div class="card"><div class="card-label">Sample Area</div><div class="card-value">30 m&sup2;</div><div class="card-sub">Calculator default</div></div>
+        <div class="card"><div class="card-label">MBS Mark-Up</div><div class="card-value">35%</div><div class="card-sub">Timber systems default</div></div>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">Calculator Inputs &mdash; Concealed (Timber)</div>
+        <table>
+          <thead><tr><th>Parameter</th><th>Current Value</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td class="td-name">Species</td><td>Tasmanian Blackwood</td><td class="td-muted">21 &times; 40w section</td></tr>
+            <tr><td class="td-name">Profile</td><td>Flute</td><td class="td-muted">Affects cost</td></tr>
+            <tr><td class="td-name">Finish</td><td>Clear Lacquer &mdash; 2&times; coat system</td><td class="td-muted">Cost allowed: $3.80 per unit</td></tr>
+            <tr><td class="td-name">Batten Centres</td><td>70mm</td><td class="td-muted">Affects TCR clip count</td></tr>
+            <tr><td class="td-name">7mm Acoustic Backing</td><td>Yes &mdash; NRC 0.55, Black APA</td><td class="td-muted">$26.63 cost allowed</td></tr>
+            <tr><td class="td-name">25mm Blanket</td><td>No</td><td class="td-muted">Optional insulation</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">Finish Cost Reference</div>
+        <table>
+          <thead><tr><th>Finish</th><th class="right">Cost per Unit/LM</th></tr></thead>
+          <tbody>
+            <tr><td class="td-name">Clear Lacquer 10% Gloss &mdash; 3&times; visible sides, sprayed &amp; sanded</td><td class="right td-cost">$3.80</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Timber batten concealed systems are fully project-specific. Contact the estimating team for custom species or finish options.</p>
+    </div>
+
+    <!-- POLY -->
+    <div class="section" id="poly">
+      <div class="section-title">Poly Fin System</div>
+      <div class="section-desc">Polycarbonate baffle fin pricing. Area-based. Sample at 100 m&sup2;. Mark-up: 100% (cost &times; 2).</div>
+
+      <div class="cards">
+        <div class="card"><div class="card-label">Sample Area</div><div class="card-value">100 m&sup2;</div><div class="card-sub">Calculator default</div></div>
+        <div class="card"><div class="card-label">MBS Mark-Up</div><div class="card-value">100%</div><div class="card-sub">Cost &times; 2</div></div>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">Calculator Inputs &mdash; Poly Fin</div>
+        <table>
+          <thead><tr><th>Parameter</th><th>Value</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td class="td-name">Fin Size</td><td>100mm (d) &times; 12mm (thick)</td><td class="td-muted">Configurable</td></tr>
+            <tr><td class="td-name">Fin Length</td><td>2,400mm</td><td class="td-muted">Sontext supply</td></tr>
+            <tr><td class="td-name">Fin Finish</td><td>Frost</td><td class="td-muted">Other finishes available</td></tr>
+            <tr><td class="td-name">Baffle Track Finish</td><td>Dulux Charisma Black Ace Flat 90C9116F</td><td class="td-muted">Suits 12mm fin</td></tr>
+            <tr><td class="td-name">Fin Centres</td><td>100mm</td><td class="td-muted">Affects TCR count</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">Component Costs vs Sell Rates (per unit @ 100 m&sup2;)</div>
+        <table>
+          <thead><tr><th>Supplier</th><th>Item</th><th class="right">Supplier Rate</th><th class="right">Sell Rate (100% MUP)</th></tr></thead>
+          <tbody>
+            <tr><td class="td-muted">Sontext</td><td class="td-name">Apollo Poly Fin 100&times;12 2400mm Frost</td><td class="right td-cost">$12.48</td><td class="right td-sell">$24.96</td></tr>
+            <tr><td class="td-muted">MBS</td><td class="td-name">Apollo Baffle Track 12mm &mdash; 2400mm PPC Black</td><td class="right td-cost">$15.91</td><td class="right td-sell">$31.82</td></tr>
+            <tr><td class="td-muted">Capral</td><td class="td-name">Apollo Baffle Track 12mm &mdash; 2400mm Mill Finish</td><td class="right td-cost">$11.47</td><td class="right td-sell">$22.94</td></tr>
+            <tr><td class="td-muted">Mansutti</td><td class="td-name">PPC to Baffle Track 12mm &mdash; 2400mm</td><td class="right td-cost">$4.44</td><td class="right td-sell">$8.88</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Full BOM output via source XLSX. TCR clips included in project calculation at nominated centres.</p>
+    </div>
+
+    <!-- SOFFIT LINER -->
+    <div class="section" id="soffit">
+      <div class="section-title">Soffit Liner System</div>
+      <div class="section-desc">V-Groove aluminium soffit liner pricing per m&sup2;. Timber Effect finish at &ge;1,200 L/M.</div>
+
+      <div class="table-wrap">
+        <div class="table-header">Material Pricing &mdash; Per m&sup2;</div>
+        <table>
+          <thead>
+            <tr><th>Component</th><th>Description</th><th class="right">L/M Cost</th><th class="right">SQM Cost</th><th class="right">30% MUP</th><th class="right">35% MUP</th><th class="right td-highlight">40% MUP</th><th class="right">45% MUP</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="td-name">Soffit Liner Base</td><td class="td-muted">Apollo V-Groove Soffit Liner, Mill Finish</td><td class="right td-cost">$13.12</td><td class="right td-cost">$84.07</td><td class="right">$109.30</td><td class="right">$113.50</td><td class="right td-highlight">$117.70</td><td class="right">$121.91</td></tr>
+            <tr><td class="td-name">Finish</td><td class="td-muted">Timber Effect, &ge;1,200 L/M</td><td class="right td-cost">$12.20</td><td class="right td-cost">$78.21</td><td class="right">$101.67</td><td class="right">$105.58</td><td class="right td-highlight">$109.49</td><td class="right">$113.40</td></tr>
+            <tr style="border-top: 2px solid var(--accent);">
+              <td colspan="3" style="font-weight:600;">Combo Total</td>
+              <td class="right td-cost" style="font-weight:600;">$162.28</td>
+              <td class="right td-sell" style="font-weight:600;">$210.96</td>
+              <td class="right td-sell" style="font-weight:600;">$219.08</td>
+              <td class="right td-highlight" style="font-weight:600;">$227.19</td>
+              <td class="right td-sell" style="font-weight:600;">$235.31</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">Soffit Trim Pricing (MBS Cost)</div>
+        <table>
+          <thead><tr><th>Product</th><th class="right">Mill Finish L/M</th><th class="right">Timber Effect L/M</th><th class="right">TE Combo / 6m</th></tr></thead>
+          <tbody>
+            <tr><td class="td-name">Top Trim 6000mm</td><td class="right td-muted">$1.86</td><td class="right">$5.30</td><td class="right td-cost">$42.95</td></tr>
+            <tr><td class="td-name">Bottom Trim 6000mm</td><td class="right td-muted">$2.04</td><td class="right">$5.22</td><td class="right td-cost">$43.53</td></tr>
+            <tr><td class="td-name">Starter Profile 6000mm</td><td class="right td-muted">$1.98</td><td class="right">$5.22</td><td class="right td-cost">$43.21</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">L Angle Pricing (MBS Cost per L/M)</div>
+        <table>
+          <thead><tr><th>Size</th><th>Gauge</th><th class="right">Cost L/M</th></tr></thead>
+          <tbody>
+            <tr><td>25 &times; 25mm</td><td class="td-muted">1.6mm</td><td class="right td-cost">$1.64</td></tr>
+            <tr><td>32 &times; 32mm</td><td class="td-muted">1.6mm</td><td class="right td-cost">$2.13</td></tr>
+            <tr><td>50 &times; 50mm</td><td class="td-muted">1.6mm</td><td class="right td-cost">$3.35</td></tr>
+            <tr><td>25 &times; 25mm</td><td class="td-muted">3.0mm</td><td class="right td-cost">$3.00</td></tr>
+            <tr><td>32 &times; 32mm</td><td class="td-muted">3.0mm</td><td class="right td-cost">$3.89</td></tr>
+            <tr><td>50 &times; 50mm</td><td class="td-muted">3.0mm</td><td class="right td-cost">$6.20</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">MBS Costing Data</div>
+        <table>
+          <thead><tr><th>Product</th><th class="right">Weight L/M (kg)</th><th class="right">Mill Finish L/M</th><th class="right">Mill Finish 6m</th><th class="right">L/M Per m&sup2;</th></tr></thead>
+          <tbody>
+            <tr><td class="td-name">Apollo V-Groove Soffit Liner, Mill Finish</td><td class="right td-muted">1.482</td><td class="right td-cost">$13.12</td><td class="right td-cost">$116.07</td><td class="right td-muted">6.41</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- QUICK CLAD -->
+    <div class="section" id="quickclad">
+      <div class="section-title">Quick Clad System</div>
+      <div class="section-desc">Backing plate + batten pricing per m&sup2;.</div>
+
+      <div class="table-wrap">
+        <div class="table-header">Material Pricing &mdash; Per m&sup2;</div>
+        <table>
+          <thead>
+            <tr><th>Component</th><th>Description</th><th class="right">L/M Cost</th><th class="right">SQM Cost</th><th class="right">35% MUP</th><th class="right td-highlight">40% MUP</th><th class="right">45% MUP</th><th class="right">50% MUP</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="td-name">Backing Plate</td><td class="td-muted">Timber Effect, &lt;1,200 L/M</td><td class="right td-cost">$22.73</td><td class="right td-cost">$137.75</td><td class="right">$185.97</td><td class="right td-highlight">$192.85</td><td class="right">$199.74</td><td class="right">$206.63</td></tr>
+            <tr><td class="td-name">Batten</td><td class="td-muted">18d &times; 30w, Timber Effect, &lt;1,200 L/M</td><td class="right td-cost">$7.59</td><td class="right td-cost">$138.09</td><td class="right">$186.42</td><td class="right td-highlight">$193.32</td><td class="right">$200.23</td><td class="right">$207.13</td></tr>
+            <tr style="border-top: 2px solid var(--accent);">
+              <td colspan="3" style="font-weight:600;">Combo Total</td>
+              <td class="right td-cost" style="font-weight:600;">$275.84</td>
+              <td class="right td-sell" style="font-weight:600;">$372.38</td>
+              <td class="right td-highlight" style="font-weight:600;">$386.18</td>
+              <td class="right td-sell" style="font-weight:600;">$399.97</td>
+              <td class="right td-sell" style="font-weight:600;">$413.76</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="two-col">
+        <div class="table-wrap">
+          <div class="table-header">Backing Plate Costs (per L/M)</div>
+          <table>
+            <thead><tr><th>Finish</th><th class="right">Total L/M</th></tr></thead>
+            <tbody>
+              <tr><td>Timber Effect &lt;1,200 L/M</td><td class="right td-cost">$22.73</td></tr>
+              <tr><td>Timber Effect &gt;1,200 L/M</td><td class="right td-cost">$22.26</td></tr>
+              <tr><td>Dulux Charisma Black Ace Flat</td><td class="right td-cost">$13.66</td></tr>
+              <tr><td>Dulux Charisma Flat White</td><td class="right td-cost">$13.66</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <div class="table-header">Batten Costs (per L/M)</div>
+          <table>
+            <thead><tr><th>Product &amp; Finish</th><th class="right">Total L/M</th></tr></thead>
+            <tbody>
+              <tr><td>18d &times; 30w, TE &lt;1,200 L/M</td><td class="right td-cost">$7.59</td></tr>
+              <tr><td>29d &times; 30w, TE &lt;1,200 L/M</td><td class="right td-cost">$8.43</td></tr>
+              <tr><td>18d &times; 30w, TE &gt;1,200 L/M</td><td class="right td-cost">$7.19</td></tr>
+              <tr><td>29d &times; 30w, TE &gt;1,200 L/M</td><td class="right td-cost">$8.03</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">End Cap Costs (per unit)</div>
+        <table>
+          <thead><tr><th>Product</th><th class="right">Cost</th></tr></thead>
+          <tbody>
+            <tr><td>18d &times; 30w &mdash; Mill Finish</td><td class="right td-cost">$2.30</td></tr>
+            <tr><td>29d &times; 30w &mdash; Mill Finish</td><td class="right td-cost">$3.10</td></tr>
+            <tr><td>18d &times; 30w &mdash; Timber Effect</td><td class="right td-cost">$3.50</td></tr>
+            <tr><td>29d &times; 30w &mdash; Timber Effect</td><td class="right td-cost">$3.50</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- WAFFLE -->
+    <div class="section" id="waffle">
+      <div class="section-title">Waffle Ceiling System</div>
+      <div class="section-desc">150mm deep waffle grid pricing per m&sup2;. Two module configurations.</div>
+
+      <div class="table-wrap">
+        <div class="table-header">m&sup2; Rate by Module Size</div>
+        <table>
+          <thead>
+            <tr><th>Batten Size</th><th>Module Size</th><th class="right">m&sup2; Cost</th><th class="right">40% MUP</th><th class="right">45% MUP</th><th class="right">50% MUP</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="td-name">150mm</td><td>450 &times; 450mm</td><td class="right td-cost">$267.38</td><td class="right td-highlight">$374.34</td><td class="right">$387.70</td><td class="right">$401.07</td></tr>
+            <tr><td class="td-name">150mm</td><td>600 &times; 600mm</td><td class="right td-cost">$181.83</td><td class="right td-highlight">$254.57</td><td class="right">$263.66</td><td class="right">$272.75</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="two-col">
+        <div class="table-wrap">
+          <div class="table-header">Quantities per m&sup2; &mdash; 450&times;450 Module</div>
+          <table>
+            <thead><tr><th>Item</th><th class="right">Per m&sup2;</th><th class="right">Per 100 m&sup2;</th></tr></thead>
+            <tbody>
+              <tr><td>Modules</td><td class="right">4.94</td><td class="right">493.83</td></tr>
+              <tr><td>Main Battens</td><td class="right">0.74</td><td class="right">74.07</td></tr>
+              <tr><td>Cross Battens</td><td class="right">4.94</td><td class="right">493.83</td></tr>
+              <tr><td>Waffle Brackets</td><td class="right">4.94</td><td class="right">493.83</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <div class="table-header">Quantities per m&sup2; &mdash; 600&times;600 Module</div>
+          <table>
+            <thead><tr><th>Item</th><th class="right">Per m&sup2;</th><th class="right">Per 100 m&sup2;</th></tr></thead>
+            <tbody>
+              <tr><td>Modules</td><td class="right">2.78</td><td class="right">277.78</td></tr>
+              <tr><td>Main Battens</td><td class="right">0.56</td><td class="right">55.56</td></tr>
+              <tr><td>Cross Battens</td><td class="right">2.78</td><td class="right">277.78</td></tr>
+              <tr><td>Waffle Brackets</td><td class="right">2.78</td><td class="right">277.78</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">Component Unit Costs</div>
+        <table>
+          <thead>
+            <tr><th>Product</th><th>Length</th><th>Size</th><th class="right">Raw</th><th class="right">PPC</th><th class="right">Per LM</th><th class="right">Per Length</th><th class="right">Cutting</th><th class="right">Bracket</th><th class="right td-cost">Total</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="td-name">Main Batten</td><td class="td-muted">3,000mm</td><td class="td-muted">150&times;50</td><td class="right">$23.41</td><td class="right">$12.59</td><td class="right">$36.00</td><td class="right">$108.00</td><td class="right">$10.30</td><td class="right">$0.00</td><td class="right td-cost">$118.30</td></tr>
+            <tr><td class="td-name">Cross Batten (600mm module)</td><td class="td-muted">550mm</td><td class="td-muted">150&times;50</td><td class="right">$23.41</td><td class="right">$12.59</td><td class="right">$36.00</td><td class="right">$19.80</td><td class="right">$2.00</td><td class="right">$0.00</td><td class="right td-cost">$21.80</td></tr>
+            <tr><td class="td-name">Cross Batten (450mm module)</td><td class="td-muted">400mm</td><td class="td-muted">150&times;50</td><td class="right">$23.41</td><td class="right">$12.59</td><td class="right">$36.00</td><td class="right">$14.40</td><td class="right">$2.00</td><td class="right">$0.00</td><td class="right td-cost">$16.40</td></tr>
+            <tr><td class="td-name">Waffle Bracket</td><td class="td-muted">&mdash;</td><td class="td-muted">120&times;120</td><td class="right">$0.00</td><td class="right">$0.00</td><td class="right">&mdash;</td><td class="right">$0.00</td><td class="right">$0.00</td><td class="right">$20.00</td><td class="right td-cost">$20.00</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- FINISHING -->
+    <div class="section" id="finishing">
+      <div class="section-title">Finishing Prices</div>
+      <div class="section-desc">Powdercoating rates per L/M by volume tier, and colour premium reference.</div>
+
+      <div class="table-wrap">
+        <div class="table-header">Powdercoating &mdash; Apollo Concealed Clip System (per L/M)</div>
+        <table>
+          <thead>
+            <tr><th>Size</th><th class="center">AP</th><th class="right">0&ndash;200m</th><th class="right">201&ndash;400m</th><th class="right">401&ndash;800m</th><th class="right">801&ndash;1200m</th><th class="right">1200&ndash;1600m</th><th class="right">1600m+</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="td-name">25d &times; 90w</td><td class="center td-muted">251</td><td class="right">$4.22</td><td class="right">$3.80</td><td class="right">$3.38</td><td class="right">$2.95</td><td class="right">$2.53</td><td class="right td-sell">$2.37</td></tr>
+            <tr><td class="td-name">50d &times; 25w</td><td class="center td-muted">171</td><td class="right">$3.31</td><td class="right">$2.97</td><td class="right">$2.64</td><td class="right">$2.31</td><td class="right">$1.98</td><td class="right td-sell">$1.85</td></tr>
+            <tr><td class="td-name">30d &times; 30w</td><td class="center td-muted">141</td><td class="right">$2.75</td><td class="right">$2.48</td><td class="right">$2.20</td><td class="right">$1.93</td><td class="right">$1.65</td><td class="right td-sell">$1.54</td></tr>
+            <tr><td class="td-name">50mm Tube</td><td class="center td-muted">178</td><td class="right">$3.31</td><td class="right">$2.97</td><td class="right">$2.64</td><td class="right">$2.31</td><td class="right">$1.98</td><td class="right td-sell">$1.85</td></tr>
+            <tr><td class="td-name">50d &times; 50w</td><td class="center td-muted">221</td><td class="right">$4.22</td><td class="right">$3.80</td><td class="right">$3.38</td><td class="right">$2.95</td><td class="right">$2.53</td><td class="right td-sell">$2.37</td></tr>
+            <tr><td class="td-name">100d &times; 25w</td><td class="center td-muted">271</td><td class="right">$5.14</td><td class="right">$4.63</td><td class="right">$4.11</td><td class="right">$3.60</td><td class="right">$3.08</td><td class="right td-sell">$2.88</td></tr>
+            <tr><td class="td-name">Cranked Blade</td><td class="center td-muted">189</td><td class="right">$3.31</td><td class="right">$2.97</td><td class="right">$2.64</td><td class="right">$2.31</td><td class="right">$1.98</td><td class="right td-sell">$1.85</td></tr>
+            <tr><td class="td-name">Half Moon</td><td class="center td-muted">143</td><td class="right">$2.75</td><td class="right">$2.48</td><td class="right">$2.20</td><td class="right">$1.93</td><td class="right">$1.65</td><td class="right td-sell">$1.54</td></tr>
+            <tr><td class="td-name">100d &times; 50w</td><td class="center td-muted">321</td><td class="right">$6.06</td><td class="right">$5.45</td><td class="right">$4.85</td><td class="right">$4.24</td><td class="right">$3.63</td><td class="right td-sell">$3.39</td></tr>
+            <tr><td class="td-name">150d &times; 25w</td><td class="center td-muted">371</td><td class="right">$6.98</td><td class="right">$6.28</td><td class="right">$5.58</td><td class="right">$4.88</td><td class="right">$4.19</td><td class="right td-sell">$3.91</td></tr>
+            <tr><td class="td-name">150d &times; 50w</td><td class="center td-muted">421</td><td class="right">$7.90</td><td class="right">$7.11</td><td class="right">$6.31</td><td class="right">$5.52</td><td class="right">$4.74</td><td class="right td-sell">$4.42</td></tr>
+            <tr><td class="td-name">200d &times; 50w</td><td class="center td-muted">521</td><td class="right">$9.73</td><td class="right">$8.76</td><td class="right">$7.78</td><td class="right">$6.81</td><td class="right">$5.84</td><td class="right td-sell">$5.45</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">Powdercoating &mdash; Apollo Two-Piece System (per L/M)</div>
+        <table>
+          <thead>
+            <tr><th>Size</th><th class="center">AP</th><th class="right">0&ndash;200m</th><th class="right">201&ndash;400m</th><th class="right">401&ndash;800m</th><th class="right">801&ndash;1200m</th><th class="right">1200&ndash;1600m</th><th class="right">1600m+</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="td-name">25mm Wide Base Plate</td><td class="center td-muted">94</td><td class="right">$2.75</td><td class="right">$2.48</td><td class="right">$2.20</td><td class="right">$1.93</td><td class="right">$1.65</td><td class="right td-sell">$1.54</td></tr>
+            <tr><td class="td-name">50d &times; 25w Cover Plate</td><td class="center td-muted">171</td><td class="right">$3.31</td><td class="right">$2.97</td><td class="right">$2.64</td><td class="right">$2.31</td><td class="right">$1.98</td><td class="right td-sell">$1.85</td></tr>
+            <tr><td class="td-name">50mm Wide Base Plate</td><td class="center td-muted">141</td><td class="right">$3.31</td><td class="right">$2.97</td><td class="right">$2.64</td><td class="right">$2.31</td><td class="right">$1.98</td><td class="right td-sell">$1.85</td></tr>
+            <tr><td class="td-name">50d &times; 50w Cover Plate</td><td class="center td-muted">178</td><td class="right">$4.22</td><td class="right">$3.80</td><td class="right">$3.38</td><td class="right">$2.95</td><td class="right">$2.53</td><td class="right td-sell">$2.37</td></tr>
+            <tr><td class="td-name">100d &times; 50w Cover Plate</td><td class="center td-muted">221</td><td class="right">$6.06</td><td class="right">$5.45</td><td class="right">$4.85</td><td class="right">$4.24</td><td class="right">$3.63</td><td class="right td-sell">$3.39</td></tr>
+            <tr><td class="td-name">150d &times; 50w Cover Plate</td><td class="center td-muted">271</td><td class="right">$7.90</td><td class="right">$7.11</td><td class="right">$6.31</td><td class="right">$5.52</td><td class="right">$4.74</td><td class="right td-sell">$4.42</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">Powdercoating &mdash; Soffit Liner &amp; Quick Clad (per L/M)</div>
+        <table>
+          <thead>
+            <tr><th>Size</th><th>System</th><th class="center">AP</th><th class="right">0&ndash;200m</th><th class="right">201&ndash;400m</th><th class="right">401&ndash;800m</th><th class="right">801&ndash;1200m</th><th class="right">1600m+</th></tr>
+          </thead>
+          <tbody>
+            <tr class="section-divider"><td colspan="8">Soffit Liner</td></tr>
+            <tr><td class="td-name">Standard Soffit Board</td><td class="td-muted">Soffit</td><td class="center td-muted">251</td><td class="right">$5.14</td><td class="right">$4.63</td><td class="right">$4.11</td><td class="right">$3.60</td><td class="right td-sell">$2.88</td></tr>
+            <tr><td class="td-name">End Soffit Board</td><td class="td-muted">Soffit</td><td class="center td-muted">251</td><td class="right">$5.14</td><td class="right">$4.63</td><td class="right">$4.11</td><td class="right">$3.60</td><td class="right td-sell">$2.88</td></tr>
+            <tr><td class="td-name">Top / Bottom / Starter Trim</td><td class="td-muted">Soffit</td><td class="center td-muted">78&ndash;85</td><td class="right">$2.75</td><td class="right">$2.48</td><td class="right">$2.20</td><td class="right">$1.93</td><td class="right td-sell">$1.54</td></tr>
+            <tr class="section-divider"><td colspan="8">Quick Clad</td></tr>
+            <tr><td class="td-name">QuickClad Base Plate</td><td class="td-muted">QC</td><td class="center td-muted">424</td><td class="right">$5.14</td><td class="right">$4.63</td><td class="right">$4.11</td><td class="right">$3.60</td><td class="right td-sell">$2.88</td></tr>
+            <tr><td class="td-name">18d &times; 30w Batten</td><td class="td-muted">QC</td><td class="center td-muted">135</td><td class="right">$2.75</td><td class="right">$2.48</td><td class="right">$2.20</td><td class="right">$1.93</td><td class="right td-sell">$1.54</td></tr>
+            <tr><td class="td-name">29d &times; 30w Batten</td><td class="td-muted">QC</td><td class="center td-muted">179</td><td class="right">$2.75</td><td class="right">$2.48</td><td class="right">$2.20</td><td class="right">$1.93</td><td class="right td-sell">$1.54</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sub-title">Colour Premium Reference</div>
+      <div class="colour-grid">
+        <div class="colour-card">
+          <div class="colour-card-title"><div class="colour-dot" style="background:#6dd5a0;"></div>Standard Rate</div>
+          <ul><li>Interpon: Excel, Living, Anodic, Sable, Vivica, Textura</li><li>Dulux: Duralloy, Alphatec, Surreal Effects</li></ul>
+        </div>
+        <div class="colour-card">
+          <div class="colour-card-title"><div class="colour-dot" style="background:#4f8ef7;"></div>Premium +20%</div>
+          <ul><li>Interpon: Futura Range</li><li>Dulux: Precious, Zeus, Protexture, Charisma</li></ul>
+        </div>
+        <div class="colour-card">
+          <div class="colour-card-title"><div class="colour-dot" style="background:#f59e0b;"></div>+30%</div>
+          <ul><li>Interpon: Flat Matt</li><li>Dulux: Elements 1 &amp; 2</li></ul>
+        </div>
+        <div class="colour-card">
+          <div class="colour-card-title"><div class="colour-dot" style="background:#f97316;"></div>+40%</div>
+          <ul><li>Interpon: Structura</li><li>Dulux: Eternity, Electro, Armourspray</li></ul>
+        </div>
+        <div class="colour-card">
+          <div class="colour-card-title"><div class="colour-dot" style="background:#ef4444;"></div>+60%</div>
+          <ul><li>Interpon: Vitality</li><li>Dulux: Intensity</li></ul>
+        </div>
+        <div class="colour-card">
+          <div class="colour-card-title"><div class="colour-dot" style="background:#9333ea;"></div>+80%</div>
+          <ul><li>Dulux: Intensity (Storm, Reef)</li></ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- END CAPS -->
+    <div class="section" id="end-caps">
+      <div class="section-title">End Cap Pricing Reference</div>
+      <div class="section-desc">Per unit end cap costs across all systems.</div>
+
+      <div class="table-wrap">
+        <div class="table-header">Concealed Clip System &mdash; End Caps (MBS Cost each)</div>
+        <table>
+          <thead><tr><th>Size Range</th><th class="right">Mill Finish (each)</th></tr></thead>
+          <tbody>
+            <tr><td>25&times;25 / 30&times;20</td><td class="right td-cost">$1.60</td></tr>
+            <tr><td>50&times;50 / 50&times;25</td><td class="right td-cost">$1.80</td></tr>
+            <tr><td>75&times;75 / 100&times;50</td><td class="right td-cost">$2.10</td></tr>
+            <tr><td>100&times;100 / 150&times;50</td><td class="right td-cost">$2.30</td></tr>
+            <tr><td>150&times;150 / 200&times;50</td><td class="right td-cost">$2.60</td></tr>
+            <tr><td>200&times;200 / 300&times;50</td><td class="right td-cost">$3.10</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="two-col">
+        <div class="table-wrap">
+          <div class="table-header">Two-Piece End Caps &mdash; MBS Cost</div>
+          <table>
+            <thead><tr><th>Size</th><th class="right">Mill</th><th class="right">PPC</th><th class="right">Timber Effect</th></tr></thead>
+            <tbody>
+              <tr><td>50 &times; 25</td><td class="right td-muted">$1.65</td><td class="right">$3.00</td><td class="right td-cost">$3.25</td></tr>
+              <tr><td>50 &times; 50</td><td class="right td-muted">$1.80</td><td class="right">$3.00</td><td class="right td-cost">$3.25</td></tr>
+              <tr><td>100 &times; 50</td><td class="right td-muted">$2.40</td><td class="right">$3.50</td><td class="right td-cost">$4.10</td></tr>
+              <tr><td>150 &times; 50</td><td class="right td-muted">$3.50</td><td class="right">$3.50</td><td class="right td-cost">$4.80</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <div class="table-header">Two-Piece End Caps &mdash; Sell Price (40% MUP)</div>
+          <table>
+            <thead><tr><th>Size</th><th class="right">Powdercoated</th><th class="right">Timber Effect</th></tr></thead>
+            <tbody>
+              <tr><td>50d &times; 25w</td><td class="right td-sell">$6.51</td><td class="right td-sell">$6.86</td></tr>
+              <tr><td>50d &times; 50w</td><td class="right td-sell">$6.58</td><td class="right td-sell">$7.42</td></tr>
+              <tr><td>100d &times; 50w</td><td class="right td-sell">$8.26</td><td class="right td-sell">$9.10</td></tr>
+              <tr><td>150d &times; 50w</td><td class="right td-sell">$9.80</td><td class="right td-sell">$11.62</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRODUCTS -->
+    <div class="section" id="products">
+      <div class="section-title">Product Register &mdash; Capral Die Numbers</div>
+      <div class="section-desc">All products by die number, weight per L/M, and minimum order quantities at LME $8.85/kg.</div>
+
+      <div class="table-wrap">
+        <div class="table-header">One-Piece Track</div>
+        <table>
+          <thead><tr><th>Die Number</th><th>Product</th><th class="right">Weight / L/M (kg)</th><th class="right">Min. Metres</th><th class="right">Min. 6m Lengths</th></tr></thead>
+          <tbody>
+            <tr><td class="td-muted">EP21866</td><td class="td-name">Wall Track &mdash; With Throat</td><td class="right">0.440</td><td class="right">568.2</td><td class="right">94.7</td></tr>
+            <tr><td class="td-muted">EP21308</td><td class="td-name">Top Cross Rail (TCR) &mdash; With Throat</td><td class="right">0.476</td><td class="right">525.2</td><td class="right">87.5</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">One-Piece Battens</div>
+        <table>
+          <thead><tr><th>Die Number</th><th>Product</th><th class="right">Weight / L/M (kg)</th><th class="right">Min. Metres</th><th class="right">Min. 6m Lengths</th></tr></thead>
+          <tbody>
+            <tr><td class="td-muted">EP24304 (new)</td><td class="td-name">Batten 25 &times; 90mm</td><td class="right">1.112</td><td class="right">224.8</td><td class="right">37.5</td></tr>
+            <tr><td class="td-muted">EP20837</td><td class="td-name">Batten 25d &times; 50w mm</td><td class="right">0.766</td><td class="right">326.4</td><td class="right">54.4</td></tr>
+            <tr><td class="td-muted">EP20314</td><td class="td-name">Batten 50d &times; 25w mm</td><td class="right">0.843</td><td class="right">296.6</td><td class="right">49.4</td></tr>
+            <tr><td class="td-muted">EP21309</td><td class="td-name">Batten &Oslash;50mm Tube</td><td class="right">0.884</td><td class="right">282.8</td><td class="right">47.1</td></tr>
+            <tr><td class="td-muted">EP24310 (new)</td><td class="td-name">Batten 30 &times; 30mm</td><td class="right">0.635</td><td class="right">393.7</td><td class="right">65.6</td></tr>
+            <tr><td class="td-muted">EP19120</td><td class="td-name">Batten 50 &times; 50mm</td><td class="right">1.066</td><td class="right">234.5</td><td class="right">39.1</td></tr>
+            <tr><td class="td-muted">EP20840</td><td class="td-name">Batten 100 &times; 25mm</td><td class="right">1.275</td><td class="right">196.1</td><td class="right">32.7</td></tr>
+            <tr><td class="td-muted">EP20834</td><td class="td-name">Batten 100 &times; 50mm</td><td class="right">1.801</td><td class="right">138.8</td><td class="right">23.1</td></tr>
+            <tr><td class="td-muted">&mdash;</td><td class="td-name">Batten 150 &times; 25mm</td><td class="right">2.341</td><td class="right">106.8</td><td class="right">17.8</td></tr>
+            <tr><td class="td-muted">EP21307</td><td class="td-name">Batten 150 &times; 50mm</td><td class="right">3.211</td><td class="right">77.9</td><td class="right">13.0</td></tr>
+            <tr><td class="td-muted">EP20835</td><td class="td-name">Batten 200 &times; 50mm</td><td class="right">3.863</td><td class="right">64.7</td><td class="right">10.8</td></tr>
+            <tr><td class="td-muted">EP22710</td><td class="td-name">Batten 60mm Crank</td><td class="right">0.784</td><td class="right">318.9</td><td class="right">53.1</td></tr>
+            <tr><td class="td-muted">EP22711</td><td class="td-name">Batten Crescent Moon</td><td class="right">0.667</td><td class="right">374.8</td><td class="right">62.5</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Minimum order quantity: 250kg. Min metres and 6m lengths calculated at LME $8.85/kg. EP-prefixed die numbers are Capral extrusion profiles.</p>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  function show(id, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  const tpData = [
+    { size: '50d × 25w', combos: [
+      { cover: 'Timber Effect', back: 'Timber Effect', cost: 117.94, p35: 159.22, p40: 165.11, p45: 171.01, p50: 176.91, p55: 182.80, p60: 188.70 },
+      { cover: 'Timber Effect', back: 'Mill Finish',   cost: 90.04,  p35: 121.55, p40: 126.05, p45: 130.56, p50: 135.06, p55: 139.56, p60: 144.06 },
+      { cover: 'Premium PPC',   back: 'Premium PPC',   cost: 89.62,  p35: 121.99, p40: 125.46, p45: 130.00, p50: 134.43, p55: 138.91, p60: 143.39 },
+      { cover: 'Premium PPC',   back: 'Mill Finish',   cost: 71.68,  p35: 96.77,  p40: 100.35, p45: 103.93, p50: 107.52, p55: 111.11, p60: 114.69 },
+      { cover: 'Standard PPC',  back: 'Standard PPC',  cost: 82.78,  p35: 111.75, p40: 115.89, p45: 120.03, p50: 124.17, p55: 128.31, p60: 132.45 },
+      { cover: 'Standard PPC',  back: 'Mill Finish',   cost: 69.58,  p35: 93.93,  p40: 97.41,  p45: 100.89, p50: 104.37, p55: 107.85, p60: 111.33 },
+    ]},
+    { size: '50d × 50w', combos: [
+      { cover: 'Timber Effect', back: 'Timber Effect', cost: 162.21, p35: 218.98, p40: 227.09, p45: 235.20, p50: 243.31, p55: 251.42, p60: 259.53 },
+      { cover: 'Timber Effect', back: 'Mill Finish',   cost: 129.81, p35: 175.24, p40: 181.73, p45: 188.23, p50: 194.72, p55: 201.20, p60: 207.69 },
+      { cover: 'Premium PPC',   back: 'Premium PPC',   cost: 136.65, p35: 184.47, p40: 191.31, p45: 198.14, p50: 204.97, p55: 211.80, p60: 218.64 },
+      { cover: 'Premium PPC',   back: 'Mill Finish',   cost: 115.04, p35: 155.30, p40: 161.06, p45: 166.81, p50: 172.56, p55: 178.31, p60: 184.06 },
+      { cover: 'Standard PPC',  back: 'Standard PPC',  cost: 123.63, p35: 166.90, p40: 173.08, p45: 179.26, p50: 185.45, p55: 191.63, p60: 197.81 },
+      { cover: 'Standard PPC',  back: 'Mill Finish',   cost: 107.82, p35: 145.55, p40: 150.90, p45: 156.34, p50: 161.73, p55: 167.12, p60: 172.51 },
+    ]},
+    { size: '100d × 50w', combos: [
+      { cover: 'Timber Effect', back: 'Timber Effect', cost: 224.71, p35: 303.36, p40: 314.60, p45: 325.83, p50: 337.07, p55: 348.30, p60: 359.54 },
+      { cover: 'Timber Effect', back: 'Mill Finish',   cost: 192.31, p35: 259.62, p40: 269.24, p45: 278.85, p50: 288.47, p55: 298.08, p60: 307.70 },
+      { cover: 'Premium PPC',   back: 'Premium PPC',   cost: 194.96, p35: 263.20, p40: 272.95, p45: 282.69, p50: 292.44, p55: 302.19, p60: 311.93 },
+      { cover: 'Premium PPC',   back: 'Mill Finish',   cost: 173.36, p35: 234.04, p40: 242.70, p45: 251.37, p50: 260.04, p55: 268.71, p60: 277.37 },
+      { cover: 'Standard PPC',  back: 'Standard PPC',  cost: 178.75, p35: 241.31, p40: 250.25, p45: 259.19, p50: 268.13, p55: 277.06, p60: 286.00 },
+      { cover: 'Standard PPC',  back: 'Mill Finish',   cost: 162.91, p35: 219.93, p40: 228.08, p45: 236.22, p50: 244.37, p55: 252.51, p60: 260.66 },
+    ]},
+    { size: '150d × 50w', combos: [
+      { cover: 'Timber Effect', back: 'Timber Effect', cost: 309.76, p35: 418.17, p40: 433.66, p45: 449.15, p50: 464.63, p55: 480.12, p60: 495.61 },
+      { cover: 'Timber Effect', back: 'Mill Finish',   cost: 277.36, p35: 374.44, p40: 388.30, p45: 402.17, p50: 416.04, p55: 429.91, p60: 443.78 },
+      { cover: 'Premium PPC',   back: 'Premium PPC',   cost: 262.20, p35: 353.97, p40: 367.08, p45: 380.19, p50: 393.30, p55: 406.41, p60: 419.52 },
+      { cover: 'Premium PPC',   back: 'Mill Finish',   cost: 240.59, p35: 324.80, p40: 336.83, p45: 348.86, p50: 360.88, p55: 372.92, p60: 384.95 },
+      { cover: 'Standard PPC',  back: 'Standard PPC',  cost: 242.74, p35: 327.70, p40: 339.83, p45: 351.97, p50: 364.11, p55: 376.24, p60: 388.38 },
+      { cover: 'Standard PPC',  back: 'Mill Finish',   cost: 226.90, p35: 306.32, p40: 317.65, p45: 328.99, p50: 340.34, p55: 351.70, p60: 363.05 },
+    ]},
+  ];
+
+  let currentMup = 40;
+
+  function tagClass(finish) {
+    if (finish === 'Timber Effect') return 'tag-te';
+    if (finish === 'Premium PPC') return 'tag-ppc';
+    if (finish === 'Standard PPC') return 'tag-spc';
+    return 'tag-mill';
+  }
+  function tagLabel(finish) {
+    if (finish === 'Timber Effect') return 'Timber';
+    if (finish === 'Mill Finish') return 'Mill';
+    return finish;
+  }
+
+  function setMup(pct, btn) {
+    currentMup = pct;
+    document.querySelectorAll('.mup-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tp-mup-label').textContent = pct + '%';
+    renderTpTable();
+  }
+
+  function renderTpTable() {
+    const key = 'p' + currentMup;
+    const tbody = document.getElementById('tp-tbody');
+    tbody.innerHTML = '';
+
+    tpData.forEach((sizeData, si) => {
+      if (si > 0) {
+        const sp = document.createElement('tr');
+        sp.innerHTML = '<td colspan="6" style="padding:4px;border:none;background:var(--bg);"></td>';
+        tbody.appendChild(sp);
+      }
+      sizeData.combos.forEach((combo, i) => {
+        const sell = combo[key] !== undefined ? combo[key] : combo.p40;
+        const lm = (sell / 6).toFixed(2);
+        const tr = document.createElement('tr');
+        tr.innerHTML =
+          '<td class="td-name">' + (i === 0 ? sizeData.size : '') + '</td>' +
+          '<td><span class="tag ' + tagClass(combo.cover) + '">' + tagLabel(combo.cover) + '</span></td>' +
+          '<td><span class="tag ' + tagClass(combo.back) + '">' + tagLabel(combo.back) + '</span></td>' +
+          '<td class="right td-cost">$' + combo.cost.toFixed(2) + '</td>' +
+          '<td class="right td-highlight">$' + sell.toFixed(2) + '</td>' +
+          '<td class="right td-muted">$' + lm + '</td>';
+        tbody.appendChild(tr);
+      });
+    });
+  }
+
+  renderTpTable();
+</script>
+</body>
+</html>

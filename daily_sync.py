@@ -32,12 +32,20 @@ def load_context() -> str:
     parts = []
     today = datetime.now().strftime("%Y-%m-%d")
 
-    for fname in ["Memory.md", "User.md"]:
+    for fname in ["Soul.md", "Memory.md", "User.md"]:
         fpath = WORKSPACE / fname
         if fpath.exists():
             parts.append(f"=== {fname} ===\n{fpath.read_text()}")
 
-    for fname in ["strategy.md", "current-data.md"]:
+    context_files = [
+        "business-info.md",
+        "products.md",
+        "strategy.md",
+        "current-data.md",
+        "competitor-positioning.md",
+        "personal-info.md",
+    ]
+    for fname in context_files:
         fpath = WORKSPACE / "context" / fname
         if fpath.exists():
             parts.append(f"=== context/{fname} ===\n{fpath.read_text()}")
@@ -123,9 +131,53 @@ Context:
     log("SYNC — daily briefing sent")
 
 
+def consolidate_memory():
+    """Read today's session log and append any durable facts to Memory.md."""
+    today = datetime.now().strftime("%Y-%m-%d")
+    daily_log = MEMORY_DIR / f"{today}.md"
+    if not daily_log.exists():
+        log("MEMORY — no session log to consolidate")
+        return
+
+    memory_file = WORKSPACE / "Memory.md"
+    existing_memory = memory_file.read_text() if memory_file.exists() else ""
+    session_log = daily_log.read_text()
+
+    prompt = f"""You are reviewing today's session log for Blake's AI brain.
+Extract ONLY genuinely new, durable facts worth adding to long-term Memory.md.
+
+Rules:
+- Only extract facts that are NEW (not already in Memory.md)
+- Skip conversation filler, routine tasks, and one-off exchanges
+- Include: decisions made, new contacts/relationships, product/strategy changes, preferences stated, commitments given
+- Format as clean bullet points ready to append to Memory.md
+- If nothing is worth keeping, respond with exactly: NOTHING_NEW
+
+Existing Memory.md (for deduplication):
+{existing_memory[:3000]}
+
+Today's session log:
+{session_log[:4000]}"""
+
+    result = ask_claude(prompt).strip()
+    log(f"MEMORY — Claude responded: {result[:80]}")
+
+    if "NOTHING_NEW" in result or not result:
+        log("MEMORY — nothing new to consolidate")
+        return
+
+    timestamp = datetime.now().strftime("%Y-%m-%d")
+    addition = f"\n\n---\n\n## Consolidated from {timestamp}\n\n{result}"
+    with open(memory_file, "a") as f:
+        f.write(addition)
+    log("MEMORY — Memory.md updated")
+    send_telegram(f"Memory updated from today's session:\n\n{result[:500]}")
+
+
 def main():
-    log("Daily sync started — fires at {:02d}:{:02d} each day".format(SYNC_HOUR, SYNC_MINUTE))
+    log("Daily sync started — morning briefing {:02d}:{:02d}, memory consolidation 21:00".format(SYNC_HOUR, SYNC_MINUTE))
     sent_today = None
+    consolidated_today = None
 
     while True:
         now = datetime.now()
@@ -134,6 +186,10 @@ def main():
         if now.hour == SYNC_HOUR and now.minute == SYNC_MINUTE and sent_today != today_str:
             run_daily_sync()
             sent_today = today_str
+
+        if now.hour == 21 and now.minute == 0 and consolidated_today != today_str:
+            consolidate_memory()
+            consolidated_today = today_str
 
         time.sleep(60)
 

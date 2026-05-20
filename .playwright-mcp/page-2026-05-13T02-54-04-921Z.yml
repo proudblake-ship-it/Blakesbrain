@@ -1,0 +1,65 @@
+- generic [active] [ref=e1]:
+  - banner [ref=e2]:
+    - generic [ref=e3]:
+      - generic [ref=e4]: MBS Architectural
+      - generic [ref=e6]: CRM Dashboard
+    - generic [ref=e7]: Loading...
+  - generic [ref=e8]:
+    - generic [ref=e9]:
+      - generic [ref=e10]: Pipeline
+      - generic [ref=e11]:
+        - button "All" [ref=e12] [cursor=pointer]
+        - button "Projects" [ref=e13] [cursor=pointer]
+        - button "Inbound Leads" [ref=e14] [cursor=pointer]
+        - button "Survey Leads" [ref=e15] [cursor=pointer]
+    - generic [ref=e17]:
+      - generic [ref=e18]: Team
+      - generic [ref=e19]:
+        - button "All" [ref=e20] [cursor=pointer]
+        - button "A&D" [ref=e21] [cursor=pointer]
+        - button "Commercial" [ref=e22] [cursor=pointer]
+        - button "Marketing" [ref=e23] [cursor=pointer]
+        - button "CS & Ops" [ref=e24] [cursor=pointer]
+    - generic [ref=e26]:
+      - generic [ref=e27]: Close Date
+      - generic [ref=e28]:
+        - button "All" [ref=e29] [cursor=pointer]
+        - button "This Month" [ref=e30] [cursor=pointer]
+        - button "This Quarter" [ref=e31] [cursor=pointer]
+        - button "Next 90 Days" [ref=e32] [cursor=pointer]
+        - button "Overdue" [ref=e33] [cursor=pointer]
+  - main [ref=e34]:
+    - generic [ref=e36]: Fetching HubSpot data...
+    - generic [ref=e37]:
+      - generic [ref=e38]:
+        - generic [ref=e39]:
+          - generic [ref=e40]: Pipeline by Stage
+          - generic [ref=e41]: —
+        - generic [ref=e43]: —
+      - generic [ref=e45]:
+        - generic [ref=e46]: Deal Value Distribution
+        - generic [ref=e47]: By stage
+    - generic [ref=e51]:
+      - generic [ref=e52]:
+        - generic [ref=e53]: Active Deals — Highest Value
+        - generic [ref=e54]: —
+      - table [ref=e56]:
+        - rowgroup [ref=e57]:
+          - row "Deal Name Stage Owner Close Date Value (AUD)" [ref=e58]:
+            - columnheader "Deal Name" [ref=e59]
+            - columnheader "Stage" [ref=e60]
+            - columnheader "Owner" [ref=e61]
+            - columnheader "Close Date" [ref=e62]
+            - columnheader "Value (AUD)" [ref=e63]
+        - rowgroup [ref=e64]:
+          - row "—" [ref=e65]:
+            - cell "—" [ref=e66]:
+              - generic [ref=e67]: —
+    - generic [ref=e68]:
+      - generic [ref=e70]:
+        - generic [ref=e71]: Recent Contacts
+        - generic [ref=e72]: —
+      - generic [ref=e74]:
+        - generic [ref=e75]: Weighted Forecast
+        - generic [ref=e76]: Probability × value · Projects pipeline
+  - contentinfo [ref=e80]: MBS Architectural · HubSpot CRM · Loading...
