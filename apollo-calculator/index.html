@@ -4,59 +4,36 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Apollo Pricing Calculator — MBS Architectural</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
   :root {
-    --bg: #111;
-    --surface: #1c1c1c;
-    --surface2: #262626;
-    --border: #333;
-    --accent: #c8a96e;
-    --accent-dim: rgba(200,169,110,0.15);
-    --text: #f0ece6;
-    --text-dim: #888;
-    --red: #e05555;
-    --green: #5bc489;
+    --bg: #111; --surface: #1c1c1c; --surface2: #262626; --border: #333;
+    --accent: #c8a96e; --accent-dim: rgba(200,169,110,0.15);
+    --text: #f0ece6; --text-dim: #888; --red: #e05555; --green: #5bc489;
   }
-
   body { background: var(--bg); color: var(--text); font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; line-height: 1.5; }
-
-  /* HEADER */
   .header { padding: 20px 32px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
   .header-logo { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); }
   .header-logo span { color: var(--accent); }
   .header-title { font-size: 16px; font-weight: 600; letter-spacing: 0.5px; }
   .header-date { font-size: 11px; color: var(--text-dim); }
-
-  /* GLOBAL SETTINGS BAR */
-  .global-bar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 10px 32px; display: flex; align-items: center; gap: 32px; flex-wrap: wrap; }
+  .global-bar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 10px 32px; display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
   .global-bar label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-right: 6px; }
   .global-bar select, .global-bar input { background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 5px 10px; border-radius: 4px; font-size: 13px; }
   .global-bar select:focus, .global-bar input:focus { outline: none; border-color: var(--accent); }
-  .gst-label { font-size: 11px; color: var(--text-dim); }
   .lme-note { font-size: 11px; color: var(--text-dim); }
-
-  /* TABS */
   .tabs { display: flex; border-bottom: 1px solid var(--border); padding: 0 32px; gap: 2px; overflow-x: auto; background: var(--surface); }
   .tab { padding: 12px 18px; cursor: pointer; font-size: 12px; letter-spacing: 0.5px; color: var(--text-dim); border-bottom: 2px solid transparent; white-space: nowrap; transition: all 0.15s; user-select: none; }
   .tab:hover { color: var(--text); }
   .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
-
-  /* MAIN LAYOUT */
-  .main { display: flex; min-height: calc(100vh - 130px); }
+  .main { display: flex; min-height: calc(100vh - 140px); }
   .panel { display: none; width: 100%; padding: 28px 32px; }
   .panel.active { display: flex; gap: 28px; flex-wrap: wrap; }
-
-  /* CARDS */
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 20px; }
   .card-title { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent); margin-bottom: 16px; font-weight: 600; }
-
-  /* INPUTS COLUMN */
   .inputs-col { width: 300px; flex-shrink: 0; display: flex; flex-direction: column; gap: 16px; }
-  .outputs-col { flex: 1; min-width: 340px; display: flex; flex-direction: column; gap: 16px; }
-
-  /* FORM ELEMENTS */
+  .outputs-col { flex: 1; min-width: 400px; display: flex; flex-direction: column; gap: 16px; }
   .field { display: flex; flex-direction: column; gap: 5px; }
   .field label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.8px; }
   .field select, .field input[type="number"], .field input[type="text"] {
@@ -66,69 +43,47 @@
   .field select:focus, .field input:focus { outline: none; border-color: var(--accent); }
   .field-row { display: flex; gap: 12px; }
   .field-row .field { flex: 1; }
-
-  /* RADIO GROUP */
-  .radio-group { display: flex; flex-wrap: wrap; gap: 6px; }
-  .radio-group label { display: flex; align-items: center; gap: 6px; padding: 6px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; font-size: 12px; color: var(--text-dim); transition: all 0.15s; }
-  .radio-group input[type="radio"] { display: none; }
-  .radio-group input[type="radio"]:checked + span { color: var(--accent); }
-  .radio-group label:has(input:checked) { border-color: var(--accent); background: var(--accent-dim); color: var(--text); }
-
-  /* OUTPUT TABLES */
   .result-table { width: 100%; border-collapse: collapse; }
   .result-table th { text-align: left; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--text-dim); padding: 6px 8px; border-bottom: 1px solid var(--border); font-weight: 500; }
-  .result-table td { padding: 8px 8px; border-bottom: 1px solid #222; font-size: 13px; }
+  .result-table td { padding: 7px 8px; border-bottom: 1px solid #222; font-size: 13px; }
   .result-table tr:last-child td { border-bottom: none; }
   .result-table .num { text-align: right; font-variant-numeric: tabular-nums; }
-  .result-table .subtotal td { border-top: 1px solid var(--border); font-weight: 500; }
-  .result-table .total-row td { border-top: 2px solid var(--accent); color: var(--accent); font-weight: 700; font-size: 15px; }
+  .result-table .total-row td { border-top: 2px solid var(--accent); color: var(--accent); font-weight: 700; font-size: 14px; }
   .result-table .dim { color: var(--text-dim); }
-
-  /* BIG NUMBERS */
+  .inline-in { background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 3px; padding: 2px 5px; width: 56px; font-size: 12px; text-align: right; }
+  .inline-in:focus { outline: none; border-color: var(--accent); }
   .big-number { font-size: 36px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
-  .big-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
-  .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .metric-box { background: var(--surface2); border-radius: 6px; padding: 14px 16px; }
   .metric-val { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .metric-val.accent { color: var(--accent); }
   .metric-lbl { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
-
-  /* DIVIDER */
   .divider { height: 1px; background: var(--border); margin: 12px 0; }
-
-  /* NOTES */
   .note { font-size: 11px; color: var(--text-dim); line-height: 1.6; }
   .note b { color: var(--text); }
-
-  /* PRINT BUTTON */
   .btn { padding: 8px 16px; background: var(--accent); color: #111; border: none; border-radius: 4px; font-size: 12px; font-weight: 600; cursor: pointer; letter-spacing: 0.5px; }
   .btn:hover { background: #d4b87a; }
   .btn-ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); }
   .btn-ghost:hover { border-color: var(--text-dim); color: var(--text); background: transparent; }
-
-  /* MARKUP TABS (inside a card) */
-  .mup-tabs { display: flex; gap: 4px; margin-bottom: 16px; }
-  .mup-tab { padding: 5px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; font-size: 12px; cursor: pointer; color: var(--text-dim); }
-  .mup-tab.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
-
-  /* FINISHING REFERENCE TABLE */
+  .btn-sm { padding: 6px 12px; font-size: 11px; }
   .ref-table { width: 100%; border-collapse: collapse; font-size: 12px; }
   .ref-table th { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--border); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-dim); background: var(--surface2); font-weight: 500; }
   .ref-table td { padding: 6px 10px; border-bottom: 1px solid #222; }
   .ref-table tr:hover td { background: rgba(255,255,255,0.02); }
-  .ref-table .section-hdr td { background: var(--surface2); color: var(--accent); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; padding: 8px 10px; font-weight: 600; }
-
-  /* PLACEHOLDER */
-  .placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 300px; color: var(--text-dim); text-align: center; gap: 12px; }
-  .placeholder-icon { font-size: 40px; opacity: 0.3; }
-  .placeholder h3 { font-size: 16px; color: var(--text); }
-
-  @media print {
-    .tabs, .global-bar, .header { display: none; }
-    .panel { display: flex !important; }
-    body { background: white; color: #111; }
-    .card { border: 1px solid #ddd; background: white; }
-  }
+  /* Modal */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+  .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 28px; width: 420px; max-width: 95vw; }
+  .modal-title { font-size: 14px; font-weight: 600; color: var(--accent); letter-spacing: 0.5px; margin-bottom: 20px; }
+  .modal-qnum { font-size: 28px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; margin: 8px 0 4px; }
+  .modal-qnum-lbl { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+  /* CC Quotes */
+  .cc-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 16px 20px; cursor: pointer; transition: border-color 0.15s; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .cc-card:hover { border-color: var(--accent); }
+  .cc-card-name { font-size: 14px; font-weight: 600; }
+  .cc-card-meta { font-size: 11px; color: var(--text-dim); margin-top: 3px; }
+  .cc-card-total { font-size: 18px; font-weight: 700; color: var(--accent); }
+  .cc-empty { color: var(--text-dim); font-size: 13px; padding: 40px 0; text-align: center; }
+  .tag { display: inline-block; background: var(--accent-dim); color: var(--accent); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; padding: 2px 7px; border-radius: 3px; border: 1px solid var(--accent); margin-left: 8px; }
 </style>
 </head>
 <body>
@@ -140,14 +95,14 @@
   </div>
   <div style="display:flex;gap:16px;align-items:center;">
     <div class="header-date" id="hdr-date"></div>
-    <button class="btn btn-ghost" onclick="window.print()">Print</button>
+    <span class="lme-note">V4.0 AUG 2026</span>
   </div>
 </div>
 
 <div class="global-bar">
   <div>
     <label>Markup %</label>
-    <select id="g-markup" onchange="recalcAll()">
+    <select id="g-markup" onchange="recalcAll()" style="width:80px">
       <option value="35">35%</option>
       <option value="40" selected>40%</option>
       <option value="45">45%</option>
@@ -157,28 +112,33 @@
     </select>
   </div>
   <div>
+    <label>Commission %</label>
+    <input type="number" id="g-comm" value="3.5" step="0.1" style="width:65px" onchange="recalcAll()">
+  </div>
+  <div>
     <label>LME $/kg</label>
-    <input type="number" id="g-lme" value="8.85" step="0.01" style="width:80px" onchange="recalcAll()">
+    <input type="number" id="g-lme" value="8.85" step="0.01" style="width:75px" onchange="recalcAll()">
   </div>
   <div>
     <label>GST</label>
-    <select id="g-gst" onchange="recalcAll()">
+    <select id="g-gst" onchange="recalcAll()" style="width:130px">
       <option value="0">Ex GST</option>
       <option value="0.1">Inc GST (+10%)</option>
     </select>
   </div>
-  <div class="lme-note">V3.0 MAY 2026 · All prices AUD ex-works MBS VIC</div>
+  <div class="lme-note" style="margin-left:auto">All prices AUD · ex-works MBS VIC</div>
 </div>
 
 <div class="tabs">
-  <div class="tab active" onclick="showTab('two-piece')">Two-Piece</div>
-  <div class="tab" onclick="showTab('alm')">Concealed Aluminium</div>
-  <div class="tab" onclick="showTab('timber')">Concealed Timber</div>
-  <div class="tab" onclick="showTab('poly')">Poly</div>
-  <div class="tab" onclick="showTab('soffit')">Soffit Liner</div>
-  <div class="tab" onclick="showTab('quickclad')">Quick Clad</div>
-  <div class="tab" onclick="showTab('waffle')">Waffle</div>
-  <div class="tab" onclick="showTab('finishing')">Finishing Ref</div>
+  <div class="tab active" onclick="showTab('two-piece',this)">Two-Piece</div>
+  <div class="tab" onclick="showTab('alm',this)">Concealed Alum</div>
+  <div class="tab" onclick="showTab('timber',this)">Concealed Timber</div>
+  <div class="tab" onclick="showTab('poly',this)">Poly</div>
+  <div class="tab" onclick="showTab('soffit',this)">Soffit Liner</div>
+  <div class="tab" onclick="showTab('quickclad',this)">Quick Clad</div>
+  <div class="tab" onclick="showTab('waffle',this)">Waffle</div>
+  <div class="tab" onclick="showTab('finishing',this)">Finishing Ref</div>
+  <div class="tab" onclick="showTab('cc-quotes',this)">CC Quotes</div>
 </div>
 
 <!-- ==================== TWO-PIECE ==================== -->
@@ -189,21 +149,21 @@
       <div class="field">
         <label>Batten Size</label>
         <select id="tp-size" onchange="calcTwoPiece()">
-          <option value="50x25">50d x 25w</option>
-          <option value="50x50" selected>50d x 50w</option>
-          <option value="100x50">100d x 50w</option>
-          <option value="150x50">150d x 50w</option>
+          <option value="50x25">50d × 25w</option>
+          <option value="50x50" selected>50d × 50w</option>
+          <option value="100x50">100d × 50w</option>
+          <option value="150x50">150d × 50w</option>
         </select>
       </div>
       <div class="field" style="margin-top:12px">
         <label>Finish Combination</label>
         <select id="tp-finish" onchange="calcTwoPiece()">
-          <option value="te_te">Timber Effect (Cover + Base)</option>
-          <option value="te_mill">Timber Effect Cover + Mill Base</option>
+          <option value="te_te" selected>Timber Effect (Cover + Base)</option>
+          <option value="te_mill">TE Cover + Mill Base</option>
           <option value="prem_prem">Premium PC (Cover + Base)</option>
-          <option value="prem_mill">Premium PC Cover + Mill Base</option>
+          <option value="prem_mill">Prem PC Cover + Mill Base</option>
           <option value="std_std">Standard PC (Cover + Base)</option>
-          <option value="std_mill">Standard PC Cover + Mill Base</option>
+          <option value="std_mill">Std PC Cover + Mill Base</option>
         </select>
       </div>
       <div class="field" style="margin-top:12px">
@@ -215,7 +175,6 @@
         </select>
       </div>
     </div>
-
     <div class="card">
       <div class="card-title">Quantity</div>
       <div class="field">
@@ -227,27 +186,15 @@
         </select>
       </div>
       <div id="tp-input-lengths" style="margin-top:12px">
-        <div class="field">
-          <label>Number of 6m Lengths</label>
-          <input type="number" id="tp-lengths" value="50" min="1" onchange="calcTwoPiece()">
-        </div>
+        <div class="field"><label>Number of 6m Lengths</label><input type="number" id="tp-lengths" value="50" min="1" onchange="calcTwoPiece()"></div>
       </div>
       <div id="tp-input-lm" style="display:none;margin-top:12px">
-        <div class="field">
-          <label>Total Linear Metres</label>
-          <input type="number" id="tp-lm" value="300" min="1" onchange="calcTwoPiece()">
-        </div>
+        <div class="field"><label>Total Linear Metres</label><input type="number" id="tp-lm" value="300" min="1" onchange="calcTwoPiece()"></div>
       </div>
       <div id="tp-input-area" style="display:none;margin-top:12px">
         <div class="field-row">
-          <div class="field">
-            <label>Area (m²)</label>
-            <input type="number" id="tp-area" value="100" min="1" onchange="calcTwoPiece()">
-          </div>
-          <div class="field">
-            <label>Centres (mm)</label>
-            <input type="number" id="tp-centres" value="100" min="50" step="25" onchange="calcTwoPiece()">
-          </div>
+          <div class="field"><label>Area (m²)</label><input type="number" id="tp-area" value="100" min="1" onchange="calcTwoPiece()"></div>
+          <div class="field"><label>Centres (mm)</label><input type="number" id="tp-centres" value="100" min="50" step="25" onchange="calcTwoPiece()"></div>
         </div>
       </div>
       <div class="field" style="margin-top:12px" id="tp-ec-qty-field">
@@ -255,58 +202,33 @@
         <input type="number" id="tp-ec-qty" value="0" min="0" onchange="calcTwoPiece()">
       </div>
     </div>
-
     <div class="card">
       <div class="card-title">Notes</div>
-      <div class="note">
-        All pricing is per 6,000mm length and includes cover + back plate.<br><br>
-        Custom lengths available — assume <b>$4.00/cut</b> for precision docking.<br><br>
-        <b>Premium PC:</b> Interpon Futura, Contemporary, Flat Matt · Dulux Precious, Zeus, Protextura, Charisma<br><br>
-        <b>Standard PC:</b> Interpon Excel, Living, Anodic · Dulux Duralloy, Alphatec<br><br>
-        Freight ex-works MBS VIC, priced on request.
-      </div>
+      <div class="note">Per 6,000mm length, cover + base plate.<br><br>Custom lengths: <b>$4.00/cut</b> for precision docking.<br><br><b>Premium PC:</b> Interpon Futura, Contemporary · Dulux Precious, Zeus<br><br><b>Standard PC:</b> Interpon Excel · Dulux Duralloy, Alphatec</div>
     </div>
   </div>
-
   <div class="outputs-col">
     <div class="card">
       <div class="card-title">Pricing Summary</div>
       <div class="metric-grid">
-        <div class="metric-box">
-          <div class="metric-val accent" id="tp-out-per6m">—</div>
-          <div class="metric-lbl">Per 6m Length (ex GST)</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-val accent" id="tp-out-perlm">—</div>
-          <div class="metric-lbl">Per Linear Metre</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-val accent" id="tp-out-lengths-used">—</div>
-          <div class="metric-lbl">6m Lengths Required</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-val accent" id="tp-out-lm-total">—</div>
-          <div class="metric-lbl">Total Linear Metres</div>
-        </div>
+        <div class="metric-box"><div class="metric-val accent" id="tp-out-per6m">—</div><div class="metric-lbl">Per 6m Length</div></div>
+        <div class="metric-box"><div class="metric-val accent" id="tp-out-perlm">—</div><div class="metric-lbl">Per Linear Metre</div></div>
+        <div class="metric-box"><div class="metric-val" id="tp-out-lengths-used">—</div><div class="metric-lbl">6m Lengths Req.</div></div>
+        <div class="metric-box"><div class="metric-val" id="tp-out-lm-total">—</div><div class="metric-lbl">Total Linear Metres</div></div>
+        <div class="metric-box" style="grid-column:span 2"><div class="metric-val accent" id="tp-out-total-val">—</div><div class="metric-lbl">Grand Total (ex GST)</div></div>
       </div>
     </div>
-
     <div class="card">
       <div class="card-title">Cost Breakdown</div>
       <table class="result-table">
-        <thead>
-          <tr><th>Item</th><th class="num">Unit Cost</th><th class="num">Qty</th><th class="num">Total</th></tr>
-        </thead>
+        <thead><tr><th>Item</th><th class="num">Unit Cost</th><th class="num">Qty</th><th class="num" style="width:62px">MUP%</th><th class="num" style="width:62px">Comm%</th><th class="num">Total</th></tr></thead>
         <tbody id="tp-breakdown"></tbody>
       </table>
     </div>
-
     <div class="card">
-      <div class="card-title">Price Comparison — All Markups</div>
-      <table class="result-table" id="tp-markup-table">
-        <thead>
-          <tr><th>Markup</th><th class="num">Per 6m</th><th class="num">Per L/M</th><th class="num">Total (battens)</th></tr>
-        </thead>
+      <div class="card-title">Rate Comparison — All Markups</div>
+      <table class="result-table">
+        <thead><tr><th>Markup</th><th class="num">Per 6m</th><th class="num">Per L/M</th><th class="num">Total (battens)</th></tr></thead>
         <tbody id="tp-markup-body"></tbody>
       </table>
     </div>
@@ -321,18 +243,18 @@
       <div class="field">
         <label>Batten Size</label>
         <select id="alm-size" onchange="calcAlm()">
-          <option value="25x90">25d x 90w</option>
-          <option value="50x25">50d x 25w</option>
-          <option value="30x30">30d x 30w</option>
+          <option value="25x90">25d × 90w</option>
+          <option value="50x25">50d × 25w</option>
+          <option value="30x30">30d × 30w</option>
           <option value="50tube">50mm Tube</option>
-          <option value="50x50" selected>50d x 50w</option>
-          <option value="100x25">100d x 25w</option>
-          <option value="100x50">100d x 50w</option>
-          <option value="150x25">150d x 25w</option>
-          <option value="150x50">150d x 50w</option>
-          <option value="200x50">200d x 50w</option>
+          <option value="50x50" selected>50d × 50w</option>
+          <option value="100x25">100d × 25w</option>
+          <option value="100x50">100d × 50w</option>
+          <option value="150x25">150d × 25w</option>
+          <option value="150x50">150d × 50w</option>
+          <option value="200x50">200d × 50w</option>
           <option value="60cranked">60d Cranked Blade</option>
-          <option value="25crescent">25d x 40w Crescent Moon</option>
+          <option value="25crescent">25d × 40w Crescent Moon</option>
         </select>
       </div>
       <div class="field" style="margin-top:12px">
@@ -344,32 +266,22 @@
         </select>
       </div>
       <div class="field-row" style="margin-top:12px">
-        <div class="field">
-          <label>Batten Centres (mm)</label>
-          <input type="number" id="alm-bcentres" value="100" min="50" step="25" onchange="calcAlm()">
-        </div>
-        <div class="field">
-          <label>TCR Centres (mm)</label>
-          <input type="number" id="alm-tcentres" value="600" min="300" step="50" onchange="calcAlm()">
-        </div>
+        <div class="field"><label>Batten Centres (mm)</label><input type="number" id="alm-bcentres" value="100" min="50" step="25" onchange="calcAlm()"></div>
+        <div class="field"><label>TCR Centres (mm)</label><input type="number" id="alm-tcentres" value="600" min="300" step="50" onchange="calcAlm()"></div>
       </div>
     </div>
-
     <div class="card">
       <div class="card-title">Acoustic &amp; Area</div>
       <div class="field">
         <label>Acoustic Backing</label>
         <select id="alm-acoustic" onchange="calcAlm()">
           <option value="0">None</option>
-          <option value="26.63">7mm APA Black (NRC 0.55) — $26.63/m²</option>
+          <option value="26.63" selected>7mm APA Black (NRC 0.55) — $26.63/m²</option>
           <option value="11.9">25mm 35kg Blanket (NRC 0.70) — $11.90/m²</option>
           <option value="23.8">50mm 35kg Blanket (NRC 0.90) — $23.80/m²</option>
         </select>
       </div>
-      <div class="field" style="margin-top:12px">
-        <label>Area (m²)</label>
-        <input type="number" id="alm-area" value="100" min="1" onchange="calcAlm()">
-      </div>
+      <div class="field" style="margin-top:12px"><label>Area (m²)</label><input type="number" id="alm-area" value="100" min="1" onchange="calcAlm()"></div>
       <div class="field" style="margin-top:12px">
         <label>Batten Length (m)</label>
         <select id="alm-blength" onchange="calcAlm()">
@@ -379,57 +291,35 @@
         </select>
       </div>
     </div>
-
     <div class="card">
       <div class="card-title">Notes</div>
-      <div class="note">
-        Markup for Concealed ALM is typically <b>60%</b>.<br><br>
-        TCR default spacing: <b>600mm centres.</b><br><br>
-        LME-based costing — update LME in the global bar if pricing changes.<br><br>
-        End cap and perimeter track costs are <b>not included</b> — add separately.
-      </div>
+      <div class="note">Markup for Concealed ALM typically <b>55–60%</b>.<br><br>TCR default: <b>600mm centres.</b><br><br>LME-based mill cost — update LME in global bar monthly.<br><br>End caps + perimeter track not included.</div>
     </div>
   </div>
-
   <div class="outputs-col">
     <div class="card">
       <div class="card-title">Pricing Summary</div>
       <div class="metric-grid">
-        <div class="metric-box">
-          <div class="metric-val accent" id="alm-out-sqm">—</div>
-          <div class="metric-lbl">Rate per m²</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-val accent" id="alm-out-total">—</div>
-          <div class="metric-lbl">Total (ex GST)</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-val" id="alm-out-battenlm">—</div>
-          <div class="metric-lbl">Batten L/M per m²</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-val" id="alm-out-lengths">—</div>
-          <div class="metric-lbl">Batten Lengths Req.</div>
-        </div>
+        <div class="metric-box"><div class="metric-val accent" id="alm-out-sqm">—</div><div class="metric-lbl">Rate per m²</div></div>
+        <div class="metric-box"><div class="metric-val accent" id="alm-out-total">—</div><div class="metric-lbl">Total (ex GST)</div></div>
+        <div class="metric-box"><div class="metric-val" id="alm-out-battenlm">—</div><div class="metric-lbl">Batten L/M per m²</div></div>
+        <div class="metric-box"><div class="metric-val" id="alm-out-lengths">—</div><div class="metric-lbl">Batten Lengths Req.</div></div>
       </div>
     </div>
-
     <div class="card">
       <div class="card-title">Cost Breakdown (per m²)</div>
       <table class="result-table">
-        <thead>
-          <tr><th>Component</th><th class="num">Cost/m²</th><th class="num">Sell/m²</th></tr>
-        </thead>
+        <thead><tr><th>Component</th><th class="num">Supp Rate</th><th class="num">Qty/m²</th><th class="num" style="width:62px">MUP%</th><th class="num" style="width:62px">Comm%</th><th class="num">Sell/m²</th></tr></thead>
         <tbody id="alm-breakdown"></tbody>
       </table>
+      <div style="display:flex;justify-content:flex-end;margin-top:16px">
+        <button class="btn btn-sm" onclick="openSaveModal('alm')">Save Quote</button>
+      </div>
     </div>
-
     <div class="card">
       <div class="card-title">Rate Comparison — All Markups</div>
       <table class="result-table">
-        <thead>
-          <tr><th>Markup</th><th class="num">Per m²</th><th class="num">Total (<span id="alm-area-label">100</span> m²)</th></tr>
-        </thead>
+        <thead><tr><th>Markup</th><th class="num">Per m²</th><th class="num">Total (<span id="alm-area-label">100</span> m²)</th></tr></thead>
         <tbody id="alm-markup-body"></tbody>
       </table>
     </div>
@@ -450,66 +340,49 @@
         </select>
       </div>
       <div class="field" style="margin-top:12px">
-        <label>Profile</label>
-        <select id="tmb-profile" onchange="calcTimber()">
-          <option value="flat">Flat</option>
-          <option value="flute">Fluted</option>
-        </select>
-      </div>
-      <div class="field" style="margin-top:12px">
         <label>Finish</label>
         <select id="tmb-finish" onchange="calcTimber()">
           <option value="clear">Clear Lacquer 2-Coat (10% Gloss)</option>
           <option value="tinted">Tinted Lacquer</option>
         </select>
       </div>
-      <div class="field" style="margin-top:12px">
-        <label>Batten Centres (mm)</label>
-        <input type="number" id="tmb-centres" value="70" min="50" step="5" onchange="calcTimber()">
-      </div>
-      <div class="field" style="margin-top:12px">
-        <label>Area (m²)</label>
-        <input type="number" id="tmb-area" value="30" min="1" onchange="calcTimber()">
-      </div>
+      <div class="field" style="margin-top:12px"><label>Batten Centres (mm)</label><input type="number" id="tmb-centres" value="70" min="50" step="5" onchange="calcTimber()"></div>
+      <div class="field" style="margin-top:12px"><label>TCR Centres (mm)</label><input type="number" id="tmb-tcentres" value="600" min="300" step="50" onchange="calcTimber()"></div>
+      <div class="field" style="margin-top:12px"><label>Area (m²)</label><input type="number" id="tmb-area" value="30" min="1" onchange="calcTimber()"></div>
       <div class="field" style="margin-top:12px">
         <label>Acoustic Backing</label>
         <select id="tmb-acoustic" onchange="calcTimber()">
           <option value="0">None</option>
-          <option value="26.63">7mm APA Black (NRC 0.55)</option>
-          <option value="11.9">25mm Blanket (NRC 0.70)</option>
-          <option value="23.8">50mm Blanket (NRC 0.90)</option>
+          <option value="26.63" selected>7mm APA Black (NRC 0.55) — $26.63/m²</option>
+          <option value="11.9">25mm Blanket (NRC 0.70) — $11.90/m²</option>
+          <option value="23.8">50mm Blanket (NRC 0.90) — $23.80/m²</option>
         </select>
       </div>
     </div>
     <div class="card">
       <div class="card-title">Notes</div>
-      <div class="note">
-        Timber costing uses V3.0 reference rates. Species cost may vary — confirm current timber pricing with supply chain.<br><br>
-        Markup for Concealed Timber is typically <b>35%</b>.<br><br>
-        End caps and perimeter track costs are not included.
-      </div>
+      <div class="note">Timber rates are V4.0 reference pricing. Confirm current species costs with supply chain.<br><br>Markup typically <b>35%</b>.<br><br>TCR clips are counted to actual batten centres. End caps not included.</div>
     </div>
   </div>
   <div class="outputs-col">
     <div class="card">
       <div class="card-title">Pricing Summary</div>
       <div class="metric-grid">
-        <div class="metric-box">
-          <div class="metric-val accent" id="tmb-out-sqm">—</div>
-          <div class="metric-lbl">Rate per m²</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-val accent" id="tmb-out-total">—</div>
-          <div class="metric-lbl">Total (ex GST)</div>
-        </div>
+        <div class="metric-box"><div class="metric-val accent" id="tmb-out-sqm">—</div><div class="metric-lbl">Rate per m²</div></div>
+        <div class="metric-box"><div class="metric-val accent" id="tmb-out-total">—</div><div class="metric-lbl">Total (ex GST)</div></div>
+        <div class="metric-box"><div class="metric-val" id="tmb-out-battenlm">—</div><div class="metric-lbl">Batten L/M per m²</div></div>
+        <div class="metric-box"><div class="metric-val" id="tmb-out-clipsm2">—</div><div class="metric-lbl">Clips per m²</div></div>
       </div>
     </div>
     <div class="card">
       <div class="card-title">Cost Breakdown (per m²)</div>
       <table class="result-table">
-        <thead><tr><th>Component</th><th class="num">Cost/m²</th><th class="num">Sell/m²</th></tr></thead>
+        <thead><tr><th>Component</th><th class="num">Supp Rate</th><th class="num">Qty/m²</th><th class="num" style="width:62px">MUP%</th><th class="num" style="width:62px">Comm%</th><th class="num">Sell/m²</th></tr></thead>
         <tbody id="tmb-breakdown"></tbody>
       </table>
+      <div style="display:flex;justify-content:flex-end;margin-top:16px">
+        <button class="btn btn-sm" onclick="openSaveModal('timber')">Save Quote</button>
+      </div>
     </div>
     <div class="card">
       <div class="card-title">Rate Comparison — All Markups</div>
@@ -526,18 +399,8 @@
   <div class="inputs-col">
     <div class="card">
       <div class="card-title">Configuration</div>
-      <div class="field">
-        <label>Fin Size</label>
-        <select id="poly-finsize" onchange="calcPoly()">
-          <option value="100x12">100mm (d) × 12mm (thk)</option>
-        </select>
-      </div>
-      <div class="field" style="margin-top:12px">
-        <label>Fin Length</label>
-        <select id="poly-finlength" onchange="calcPoly()">
-          <option value="2400" selected>2,400mm</option>
-        </select>
-      </div>
+      <div class="field"><label>Fin Size</label><select id="poly-finsize" onchange="calcPoly()"><option value="100x12">100mm (d) × 12mm (thk)</option></select></div>
+      <div class="field" style="margin-top:12px"><label>Fin Length</label><select id="poly-finlength" onchange="calcPoly()"><option value="2400" selected>2,400mm</option></select></div>
       <div class="field" style="margin-top:12px">
         <label>Fin Finish</label>
         <select id="poly-finish" onchange="calcPoly()">
@@ -553,49 +416,25 @@
           <option value="mill">Mill Finish</option>
         </select>
       </div>
-      <div class="field" style="margin-top:12px">
-        <label>Fin Centres (mm)</label>
-        <input type="number" id="poly-centres" value="100" min="50" step="25" onchange="calcPoly()">
-      </div>
-      <div class="field" style="margin-top:12px">
-        <label>Area (m²)</label>
-        <input type="number" id="poly-area" value="100" min="1" onchange="calcPoly()">
-      </div>
+      <div class="field" style="margin-top:12px"><label>Fin Centres (mm)</label><input type="number" id="poly-centres" value="100" min="50" step="25" onchange="calcPoly()"></div>
+      <div class="field" style="margin-top:12px"><label>Area (m²)</label><input type="number" id="poly-area" value="100" min="1" onchange="calcPoly()"></div>
     </div>
-    <div class="card">
-      <div class="card-title">Notes</div>
-      <div class="note">
-        Poly fin pricing at cost × <b>2.0</b> (100% markup).<br><br>
-        TCR track included in calculation. Wall track and end caps extra.
-      </div>
-    </div>
+    <div class="card"><div class="card-title">Notes</div><div class="note">TCR track included. Wall track and end caps extra.</div></div>
   </div>
   <div class="outputs-col">
     <div class="card">
       <div class="card-title">Pricing Summary</div>
       <div class="metric-grid">
-        <div class="metric-box">
-          <div class="metric-val accent" id="poly-out-sqm">—</div>
-          <div class="metric-lbl">Rate per m²</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-val accent" id="poly-out-total">—</div>
-          <div class="metric-lbl">Total (ex GST)</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-val" id="poly-out-fins">—</div>
-          <div class="metric-lbl">Fins Required</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-val" id="poly-out-tcr">—</div>
-          <div class="metric-lbl">TCR Lengths</div>
-        </div>
+        <div class="metric-box"><div class="metric-val accent" id="poly-out-sqm">—</div><div class="metric-lbl">Rate per m²</div></div>
+        <div class="metric-box"><div class="metric-val accent" id="poly-out-total">—</div><div class="metric-lbl">Total (ex GST)</div></div>
+        <div class="metric-box"><div class="metric-val" id="poly-out-fins">—</div><div class="metric-lbl">Fins Required</div></div>
+        <div class="metric-box"><div class="metric-val" id="poly-out-tcr">—</div><div class="metric-lbl">TCR Lengths</div></div>
       </div>
     </div>
     <div class="card">
-      <div class="card-title">Cost Breakdown</div>
+      <div class="card-title">Cost Breakdown (per m²)</div>
       <table class="result-table">
-        <thead><tr><th>Component</th><th class="num">Unit Cost</th><th class="num">Qty</th><th class="num">Total</th></tr></thead>
+        <thead><tr><th>Component</th><th class="num">Supp Rate</th><th class="num">Qty/m²</th><th class="num" style="width:62px">MUP%</th><th class="num" style="width:62px">Comm%</th><th class="num">Sell/m²</th></tr></thead>
         <tbody id="poly-breakdown"></tbody>
       </table>
     </div>
@@ -617,15 +456,12 @@
       <div class="field">
         <label>Soffit Liner Finish</label>
         <select id="sf-finish" onchange="calcSoffit()">
-          <option value="te_over1200">Timber Effect (&gt;1,200 L/M) — $12.20/LM</option>
-          <option value="te_under1200">Timber Effect (&lt;1,200 L/M) — $12.67/LM</option>
+          <option value="te_over1200">Timber Effect (&gt;1,200 L/M)</option>
+          <option value="te_under1200">Timber Effect (&lt;1,200 L/M)</option>
           <option value="mill">Mill Finish Only</option>
         </select>
       </div>
-      <div class="field" style="margin-top:12px">
-        <label>Area (m²)</label>
-        <input type="number" id="sf-area" value="50" min="1" onchange="calcSoffit()">
-      </div>
+      <div class="field" style="margin-top:12px"><label>Area (m²)</label><input type="number" id="sf-area" value="50" min="1" onchange="calcSoffit()"></div>
     </div>
     <div class="card">
       <div class="card-title">Soffit Trims (optional)</div>
@@ -637,54 +473,26 @@
           <option value="mill">Mill Finish</option>
         </select>
       </div>
-      <div class="field" style="margin-top:12px">
-        <label>Top Trim (LM)</label>
-        <input type="number" id="sf-toptrim" value="0" min="0" onchange="calcSoffit()">
-      </div>
-      <div class="field" style="margin-top:12px">
-        <label>Bottom Trim (LM)</label>
-        <input type="number" id="sf-bottrim" value="0" min="0" onchange="calcSoffit()">
-      </div>
-      <div class="field" style="margin-top:12px">
-        <label>Starter Profile (LM)</label>
-        <input type="number" id="sf-starter" value="0" min="0" onchange="calcSoffit()">
-      </div>
+      <div class="field" style="margin-top:12px"><label>Top Trim (LM)</label><input type="number" id="sf-toptrim" value="0" min="0" onchange="calcSoffit()"></div>
+      <div class="field" style="margin-top:12px"><label>Bottom Trim (LM)</label><input type="number" id="sf-bottrim" value="0" min="0" onchange="calcSoffit()"></div>
+      <div class="field" style="margin-top:12px"><label>Starter Profile (LM)</label><input type="number" id="sf-starter" value="0" min="0" onchange="calcSoffit()"></div>
     </div>
-    <div class="card">
-      <div class="card-title">Notes</div>
-      <div class="note">
-        Soffit Liner = Apollo V-Groove panel, mill finish + timber effect.<br><br>
-        L/M per m²: <b>6.41</b> (profile spec)<br><br>
-        Typical markup: <b>30–45%</b>
-      </div>
-    </div>
+    <div class="card"><div class="card-title">Notes</div><div class="note">Apollo V-Groove panel. L/M per m²: <b>6.41</b><br><br>Typical markup: <b>30–45%</b></div></div>
   </div>
   <div class="outputs-col">
     <div class="card">
       <div class="card-title">Pricing Summary</div>
       <div class="metric-grid">
-        <div class="metric-box">
-          <div class="metric-val accent" id="sf-out-sqm">—</div>
-          <div class="metric-lbl">Rate per m²</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-val accent" id="sf-out-total">—</div>
-          <div class="metric-lbl">Total (ex GST)</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-val" id="sf-out-lm">—</div>
-          <div class="metric-lbl">Total L/M Required</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-val" id="sf-out-cost">—</div>
-          <div class="metric-lbl">MBS Cost Total</div>
-        </div>
+        <div class="metric-box"><div class="metric-val accent" id="sf-out-sqm">—</div><div class="metric-lbl">Rate per m²</div></div>
+        <div class="metric-box"><div class="metric-val accent" id="sf-out-total">—</div><div class="metric-lbl">Total (ex GST)</div></div>
+        <div class="metric-box"><div class="metric-val" id="sf-out-lm">—</div><div class="metric-lbl">Total L/M Required</div></div>
+        <div class="metric-box"><div class="metric-val" id="sf-out-cost">—</div><div class="metric-lbl">MBS Cost Total</div></div>
       </div>
     </div>
     <div class="card">
-      <div class="card-title">Cost Breakdown</div>
+      <div class="card-title">Cost Breakdown (per m²)</div>
       <table class="result-table">
-        <thead><tr><th>Item</th><th class="num">Cost/m²</th><th class="num">Sell/m²</th><th class="num">Total</th></tr></thead>
+        <thead><tr><th>Component</th><th class="num">Supp Rate</th><th class="num">Qty/m²</th><th class="num" style="width:62px">MUP%</th><th class="num" style="width:62px">Comm%</th><th class="num">Sell/m²</th></tr></thead>
         <tbody id="sf-breakdown"></tbody>
       </table>
     </div>
@@ -723,56 +531,32 @@
         <label>End Caps</label>
         <select id="qc-ec" onchange="calcQuickClad()">
           <option value="none">None</option>
-          <option value="mill">Mill Finish End Caps</option>
-          <option value="te">Timber Effect End Caps</option>
+          <option value="mill">Mill Finish</option>
+          <option value="te">Timber Effect</option>
         </select>
       </div>
       <div class="field" style="margin-top:12px" id="qc-ec-qty-wrap">
         <label>End Cap Qty</label>
         <input type="number" id="qc-ec-qty" value="0" min="0" onchange="calcQuickClad()">
       </div>
-      <div class="field" style="margin-top:12px">
-        <label>Area (m²)</label>
-        <input type="number" id="qc-area" value="50" min="1" onchange="calcQuickClad()">
-      </div>
+      <div class="field" style="margin-top:12px"><label>Area (m²)</label><input type="number" id="qc-area" value="50" min="1" onchange="calcQuickClad()"></div>
     </div>
-    <div class="card">
-      <div class="card-title">Notes</div>
-      <div class="note">
-        QuickClad = Backing plate + batten, pre-assembled click-on system.<br><br>
-        Backing plate: <b>6.06 L/M per m²</b><br>
-        18×30 batten: <b>18.18 L/M per m²</b><br>
-        29×30 batten: <b>18.18 L/M per m²</b><br><br>
-        Typical markup: <b>35–50%</b>
-      </div>
-    </div>
+    <div class="card"><div class="card-title">Notes</div><div class="note">Backing plate + batten, pre-assembled click-on system.<br><br>Backing: <b>6.06 L/M per m²</b> · Batten: <b>18.18 L/M per m²</b><br><br>Typical markup: <b>35–50%</b></div></div>
   </div>
   <div class="outputs-col">
     <div class="card">
       <div class="card-title">Pricing Summary</div>
       <div class="metric-grid">
-        <div class="metric-box">
-          <div class="metric-val accent" id="qc-out-sqm">—</div>
-          <div class="metric-lbl">Rate per m²</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-val accent" id="qc-out-total">—</div>
-          <div class="metric-lbl">Total (ex GST)</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-val" id="qc-out-backing-lm">—</div>
-          <div class="metric-lbl">Backing Plate L/M</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-val" id="qc-out-batten-lm">—</div>
-          <div class="metric-lbl">Batten L/M</div>
-        </div>
+        <div class="metric-box"><div class="metric-val accent" id="qc-out-sqm">—</div><div class="metric-lbl">Rate per m²</div></div>
+        <div class="metric-box"><div class="metric-val accent" id="qc-out-total">—</div><div class="metric-lbl">Total (ex GST)</div></div>
+        <div class="metric-box"><div class="metric-val" id="qc-out-backing-lm">—</div><div class="metric-lbl">Backing Plate L/M</div></div>
+        <div class="metric-box"><div class="metric-val" id="qc-out-batten-lm">—</div><div class="metric-lbl">Batten L/M</div></div>
       </div>
     </div>
     <div class="card">
-      <div class="card-title">Cost Breakdown</div>
+      <div class="card-title">Cost Breakdown (per m²)</div>
       <table class="result-table">
-        <thead><tr><th>Component</th><th class="num">Cost/m²</th><th class="num">Sell/m²</th><th class="num">Total</th></tr></thead>
+        <thead><tr><th>Component</th><th class="num">Supp Rate</th><th class="num">Qty/m²</th><th class="num" style="width:62px">MUP%</th><th class="num" style="width:62px">Comm%</th><th class="num">Sell/m²</th></tr></thead>
         <tbody id="qc-breakdown"></tbody>
       </table>
     </div>
@@ -798,52 +582,31 @@
           <option value="600x600">600 × 600mm Module</option>
         </select>
       </div>
-      <div class="field" style="margin-top:12px">
-        <label>Batten Size</label>
-        <select id="wf-batten" onchange="calcWaffle()">
-          <option value="150">150mm</option>
-        </select>
-      </div>
-      <div class="field" style="margin-top:12px">
-        <label>Area (m²)</label>
-        <input type="number" id="wf-area" value="100" min="1" onchange="calcWaffle()">
-      </div>
+      <div class="field" style="margin-top:12px"><label>Batten Size</label><select id="wf-batten" onchange="calcWaffle()"><option value="150">150mm</option></select></div>
+      <div class="field" style="margin-top:12px"><label>Area (m²)</label><input type="number" id="wf-area" value="100" min="1" onchange="calcWaffle()"></div>
     </div>
     <div class="card">
       <div class="card-title">Module Quantities</div>
-      <table class="result-table">
-        <tbody id="wf-quantities"></tbody>
-      </table>
+      <table class="result-table"><tbody id="wf-quantities"></tbody></table>
     </div>
-    <div class="card">
-      <div class="card-title">Notes</div>
-      <div class="note">
-        Waffle pricing is per m² based on module size and batten depth.<br><br>
-        Typical markup: <b>40–50%</b>
-      </div>
-    </div>
+    <div class="card"><div class="card-title">Notes</div><div class="note">Typical markup: <b>40–50%</b></div></div>
   </div>
   <div class="outputs-col">
     <div class="card">
       <div class="card-title">Pricing Summary</div>
       <div class="metric-grid">
-        <div class="metric-box">
-          <div class="metric-val accent" id="wf-out-sqm">—</div>
-          <div class="metric-lbl">Rate per m²</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-val accent" id="wf-out-total">—</div>
-          <div class="metric-lbl">Total (ex GST)</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-val" id="wf-out-modules">—</div>
-          <div class="metric-lbl">Modules</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-val" id="wf-out-cost">—</div>
-          <div class="metric-lbl">MBS Cost Total</div>
-        </div>
+        <div class="metric-box"><div class="metric-val accent" id="wf-out-sqm">—</div><div class="metric-lbl">Rate per m²</div></div>
+        <div class="metric-box"><div class="metric-val accent" id="wf-out-total">—</div><div class="metric-lbl">Total (ex GST)</div></div>
+        <div class="metric-box"><div class="metric-val" id="wf-out-modules">—</div><div class="metric-lbl">Modules</div></div>
+        <div class="metric-box"><div class="metric-val" id="wf-out-cost">—</div><div class="metric-lbl">MBS Cost Total</div></div>
       </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Cost Breakdown (per m²)</div>
+      <table class="result-table">
+        <thead><tr><th>Component</th><th class="num">Supp Rate</th><th class="num">Qty/m²</th><th class="num" style="width:62px">MUP%</th><th class="num" style="width:62px">Comm%</th><th class="num">Sell/m²</th></tr></thead>
+        <tbody id="wf-breakdown"></tbody>
+      </table>
     </div>
     <div class="card">
       <div class="card-title">Rate Comparison — All Markups</div>
@@ -861,9 +624,7 @@
     <div class="card">
       <div class="card-title">Powdercoating Prices (Per L/M) — Apollo Concealed Clip System</div>
       <table class="ref-table">
-        <thead>
-          <tr><th>Size</th><th>AP Weight</th><th>0–200m</th><th>201–400m</th><th>401–800m</th><th>801–1200m</th><th>1200–1600m</th><th>1600m+</th></tr>
-        </thead>
+        <thead><tr><th>Size</th><th>AP Weight</th><th>0–200m</th><th>201–400m</th><th>401–800m</th><th>801–1200m</th><th>1200–1600m</th><th>1600m+</th></tr></thead>
         <tbody id="ppc-table-body"></tbody>
       </table>
     </div>
@@ -886,46 +647,86 @@
   </div>
 </div>
 
+<!-- ==================== CC QUOTES ==================== -->
+<div class="panel" id="panel-cc-quotes">
+  <div style="width:100%">
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+        <div class="card-title" style="margin-bottom:0">Saved Concealed Clip Quotes</div>
+        <button class="btn btn-ghost btn-sm" onclick="loadCCQuotes()">Refresh</button>
+      </div>
+      <div id="cc-quotes-list"><div class="cc-empty">Loading quotes...</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SAVE MODAL ==================== -->
+<div class="modal-overlay" id="save-modal" style="display:none" onclick="if(event.target===this)closeSaveModal()">
+  <div class="modal-box">
+    <div class="modal-title">Save Concealed Clip Quote</div>
+    <div class="field">
+      <label>Project Name</label>
+      <input type="text" id="modal-project" placeholder="e.g. ANZ Fit Out — 833 Collins" style="margin-top:6px">
+    </div>
+    <div style="margin-top:16px">
+      <div class="modal-qnum-lbl">Quote Number</div>
+      <div class="modal-qnum" id="modal-qnum">...</div>
+    </div>
+    <div style="margin-top:8px;font-size:11px;color:var(--text-dim)" id="modal-calc-type"></div>
+    <div style="display:flex;gap:10px;margin-top:24px">
+      <button class="btn" id="modal-save-btn" onclick="confirmSave()">Save Quote</button>
+      <button class="btn btn-ghost" onclick="closeSaveModal()">Cancel</button>
+    </div>
+    <div id="modal-status" style="margin-top:12px;font-size:12px;color:var(--text-dim)"></div>
+  </div>
+</div>
+
 <script>
+// ====================================================
+// SUPABASE
+// ====================================================
+const SUPABASE_URL = 'https://xnrferpvomvigapookjj.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhucmZlcnB2b212aWdhcG9va2pqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc1NzU5NTEsImV4cCI6MjEwMzE1MTk1MX0.Q6weo9EMMZg8aDj7xNHpXCz48eCQHqZvyjOMgtp-cGs';
+let sb = null;
+
 // ====================================================
 // DATA
 // ====================================================
-
 const TWO_PIECE = {
   baseCost: {
-    '50x25': { mill: 11.7351, stdPC: 24.9351, premPC: 29.6751, te: 39.6351 },
-    '50x50': { mill: 36.3735, stdPC: 52.2135, premPC: 57.9795, te: 68.7735 },
+    '50x25':  { mill: 11.7351, stdPC: 24.9351, premPC: 29.6751, te: 39.6351 },
+    '50x50':  { mill: 36.3735, stdPC: 52.2135, premPC: 57.9795, te: 68.7735 },
     '100x50': { mill: 36.3735, stdPC: 52.2135, premPC: 57.9795, te: 68.7735 },
     '150x50': { mill: 36.3735, stdPC: 52.2135, premPC: 57.9795, te: 68.7735 }
   },
   coverCost: {
-    '50x25': { stdPC: 57.8421, premPC: 59.9421, te: 78.3021, mill: 42.0021 },
-    '50x50': { stdPC: 71.4153, premPC: 78.6693, te: 93.4353, mill: 51.1353 },
+    '50x25':  { stdPC: 57.8421, premPC: 59.9421, te: 78.3021, mill: 42.0021 },
+    '50x50':  { stdPC: 71.4153, premPC: 78.6693, te: 93.4353, mill: 51.1353 },
     '100x50': { stdPC: 126.5385, premPC: 136.9845, te: 155.9385, mill: 97.4385 },
     '150x50': { stdPC: 190.5225, premPC: 204.2205, te: 240.9825, mill: 152.6625 }
   },
   endCapCost: {
-    '50x25': { pc: 4.65, te: 4.90, mill: 1.65 },
-    '50x50': { pc: 4.70, te: 5.20, mill: 1.70 },
+    '50x25':  { pc: 4.65, te: 4.90, mill: 1.65 },
+    '50x50':  { pc: 4.70, te: 5.20, mill: 1.70 },
     '100x50': { pc: 5.90, te: 6.50, mill: 2.40 },
     '150x50': { pc: 7.00, te: 8.30, mill: 3.50 }
   },
   finishMap: {
     'te_te':     { base: 'te',     cover: 'te',     label: 'TE Cover + TE Base' },
     'te_mill':   { base: 'mill',   cover: 'te',     label: 'TE Cover + Mill Base' },
-    'prem_prem': { base: 'premPC', cover: 'premPC', label: 'Prem PC Cover + Prem PC Base' },
+    'prem_prem': { base: 'premPC', cover: 'premPC', label: 'Prem PC Cover + Base' },
     'prem_mill': { base: 'mill',   cover: 'premPC', label: 'Prem PC Cover + Mill Base' },
-    'std_std':   { base: 'stdPC',  cover: 'stdPC',  label: 'Std PC Cover + Std PC Base' },
+    'std_std':   { base: 'stdPC',  cover: 'stdPC',  label: 'Std PC Cover + Base' },
     'std_mill':  { base: 'mill',   cover: 'stdPC',  label: 'Std PC Cover + Mill Base' }
   }
 };
 
 const ALM = {
-  millCost: {
-    '25x90': 9.8412, '50x25': 7.46055, '30x30': 5.61975, '50tube': 7.8234,
-    '50x50': 9.4341, '100x25': 11.28375, '100x50': 15.93885,
-    '150x25': 20.71785, '150x50': 28.41735, '200x50': 34.18755,
-    '60cranked': 6.9384, '25crescent': 5.90295
+  weight: {  // kg per LM (back-calculated at LME $8.85)
+    '25x90': 1.1121, '50x25': 0.8428, '30x30': 0.6350, '50tube': 0.8840,
+    '50x50': 1.0660, '100x25': 1.2750, '100x50': 1.8010,
+    '150x25': 2.3410, '150x50': 3.2111, '200x50': 3.8630,
+    '60cranked': 0.7840, '25crescent': 0.6670
   },
   ppcCost: {
     '25x90': 3.38, '50x25': 2.64, '30x30': 2.20, '50tube': 2.64,
@@ -945,41 +746,39 @@ const ALM = {
     '100x50': '100d × 50w', '150x25': '150d × 25w', '150x50': '150d × 50w',
     '200x50': '200d × 50w', '60cranked': '60d Cranked', '25crescent': '25d × 40w Crescent'
   },
-  TCR_BASE: 35.48,     // per 3.6m, fixed assembly cost
-  TCR_CLIP: 0.72,      // per clip, MBS cost
-  TCR_CAPRAL: 19.28,   // per 3.6m, raw extrusion
+  TCR_BASE: 35.48,
+  TCR_CLIP: 0.72,
+  TCR_CAPRAL: 19.28,
   TCR_LENGTH: 3.6
 };
 
 const TIMBER = {
-  // timber cost per LM (1000mm length)
   species: {
-    'blackwood': { millLm: 9.0,  label: 'Tasmanian Blackwood 21×40' },
-    'american_oak': { millLm: 9.5, label: 'American Oak 21×40' },
-    'spotted_gum': { millLm: 8.5, label: 'Spotted Gum 21×40' }
+    'blackwood':    { millLm: 9.0,  label: 'Tasmanian Blackwood 21×40' },
+    'american_oak': { millLm: 9.5,  label: 'American Oak 21×40' },
+    'spotted_gum':  { millLm: 8.5,  label: 'Spotted Gum 21×40' }
   },
   finish: {
-    'clear': { lm: 3.8, label: 'Clear Lacquer 2-Coat' },
+    'clear':  { lm: 3.8, label: 'Clear Lacquer 2-Coat' },
     'tinted': { lm: 4.5, label: 'Tinted Lacquer' }
   },
-  TCR_COST_LM: 5.356, // Capral raw TCR per LM
-  TCR_ASSEM_LM: 17.056,
-  DEFAULT_MARKUP: 35
+  TCR_BASE: 35.48,
+  TCR_CLIP: 0.72,
+  TCR_CAPRAL: 19.28,
+  TCR_LENGTH: 3.6
 };
 
 const POLY = {
   finCost: { '2400_frost': 12.48, '2400_white': 13.50, '2400_black': 13.50 },
   trackCost: { 'black_ppc': 15.912, 'mill': 11.472 },
-  finLength: 2.4,
-  TCR_ASSEMBLY_LM: 17.056,
-  TCR_CAPRAL_LM: 5.356
+  TCR_BASE: 35.48, TCR_CAPRAL: 19.28, TCR_CLIP: 0.72, TCR_LENGTH: 3.6
 };
 
 const SOFFIT = {
-  baseLm: 13.1157,          // mill finish per LM
-  lmPerSqm: 6.41026,        // from spec
+  baseLm: 13.1157,
+  lmPerSqm: 6.41026,
   finish: {
-    'te_over1200':  { lm: 12.2,  label: 'TE >1200 L/M' },
+    'te_over1200':  { lm: 12.20, label: 'TE >1200 L/M' },
     'te_under1200': { lm: 12.67, label: 'TE <1200 L/M' },
     'mill':         { lm: 0,     label: 'Mill Finish' }
   },
@@ -991,20 +790,14 @@ const SOFFIT = {
 };
 
 const QUICKCLAD = {
-  backingCost: {
-    'te_under1200': 22.729117, 'te_over1200': 22.26245,
-    'black': 13.66245, 'white': 13.66245
-  },
+  backingCost: { 'te_under1200': 22.729, 'te_over1200': 22.262, 'black': 13.662, 'white': 13.662 },
   battenCost: {
-    '18x30': { 'te_under1200': 7.5948, 'te_over1200': 7.1948, 'black': 2.1948+10.0626, 'white': 2.1948+10.0626 },
-    '29x30': { 'te_under1200': 8.42625, 'te_over1200': 8.02625, 'black': 2.87625+10.0626, 'white': 2.87625+10.0626 }
+    '18x30': { 'te_under1200': 7.595, 'te_over1200': 7.195, 'black': 12.257, 'white': 12.257 },
+    '29x30': { 'te_under1200': 8.426, 'te_over1200': 8.026, 'black': 12.939, 'white': 12.939 }
   },
   backingLmPerSqm: 6.0606,
   battenLmPerSqm: 18.1818,
-  endCaps: {
-    '18x30': { mill: 2.30, te: 3.50 },
-    '29x30': { mill: 3.10, te: 3.50 }
-  }
+  endCaps: { '18x30': { mill: 2.30, te: 3.50 }, '29x30': { mill: 3.10, te: 3.50 } }
 };
 
 const WAFFLE = {
@@ -1024,66 +817,165 @@ const FINISHING = {
     { size: '100d × 25w', ap: 271, t1: 5.1426, t2: 4.6272, t3: 4.1117, t4: 3.5963, t5: 3.0838, t6: 2.8800 },
     { size: '100d × 50w', ap: 321, t1: 6.0608, t2: 5.4535, t3: 4.8459, t4: 4.2385, t5: 3.6345, t6: 3.3944 }
   ],
-  te: [
-    { size: '25d × 90w', ap: 251, t800: null, t1200: null },
-    { size: '50d × 25w', ap: 171, t800: null, t1200: null },
-    { size: '30d × 30w', ap: 141, t800: null, t1200: null },
-    { size: '50d × 50w', ap: 221, t800: null, t1200: null },
-    { size: '100d × 25w', ap: 271, t800: null, t1200: null }
-  ],
   endCaps: [
-    { size: '25×25 / 30×20', mill: 1.60 },
-    { size: '50×50 / 50×25', mill: 1.80 },
-    { size: '75×75 / 100×50', mill: 2.10 },
-    { size: '100×100 / 150×50', mill: 2.30 },
-    { size: '150×150 / 200×50', mill: 2.60 },
-    { size: '200×200 / 300×50', mill: 3.10 }
+    { size: '25×25 / 30×20', mill: 1.60 }, { size: '50×50 / 50×25', mill: 1.80 },
+    { size: '75×75 / 100×50', mill: 2.10 }, { size: '100×100 / 150×50', mill: 2.30 },
+    { size: '150×150 / 200×50', mill: 2.60 }, { size: '200×200 / 300×50', mill: 3.10 }
   ]
 };
 
 // ====================================================
+// STATE
+// ====================================================
+const OVERRIDES = { alm: {}, timber: {}, tp: {}, sf: {}, qc: {}, poly: {}, wf: {} };
+const CSTATE = {
+  alm:    { lines: [], area: 100 },
+  timber: { lines: [], area: 30 },
+  tp:     { lines: [], lengths: 50 },
+  sf:     { lines: [], area: 50 },
+  qc:     { lines: [], area: 50 },
+  poly:   { lines: [], area: 100 },
+  wf:     { lines: [], area: 100 }
+};
+let _saveCalcId = null;
+let _pendingQnum = null;
+
+// ====================================================
 // HELPERS
 // ====================================================
-const $ = id => document.getElementById(id);
+const $el = id => document.getElementById(id);
 const fmt = (n, d=2) => n == null ? '—' : '$' + n.toFixed(d).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const fmtN = (n, d=0) => n == null ? '—' : n.toFixed(d).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const liSell = (base, mup, comm) => base * (1 + mup / 100) * (1 + comm / 100);
 
-function getGlobal() {
-  const markup = parseFloat($('g-markup').value) / 100;
-  const gst = parseFloat($('g-gst').value);
-  return { markup, gst, factor: 1 + markup };
+function gMup() { return parseFloat($el('g-markup').value) || 40; }
+function gComm() { return parseFloat($el('g-comm').value) || 3.5; }
+function gGst() { return parseFloat($el('g-gst').value) || 0; }
+function gLme() { return parseFloat($el('g-lme').value) || 8.85; }
+
+function getMupComm(calcId, lineId) {
+  const ov = OVERRIDES[calcId]?.[lineId];
+  return { mup: ov?.mup ?? gMup(), comm: ov?.comm ?? gComm() };
 }
 
-function applyGst(val) {
-  const gst = parseFloat($('g-gst').value);
-  return val * (1 + gst);
+function updateOvr(calcId, lineId, key, rawVal) {
+  const val = parseFloat(rawVal) || 0;
+  if (!OVERRIDES[calcId]) OVERRIDES[calcId] = {};
+  if (!OVERRIDES[calcId][lineId]) OVERRIDES[calcId][lineId] = {};
+  OVERRIDES[calcId][lineId][key] = val;
+
+  const line = CSTATE[calcId].lines.find(l => l.id === lineId);
+  if (!line) return;
+  line[key] = val;
+
+  const sell = liSell(line.suppCostBase, line.mup, line.comm);
+  const sellEl = $el(`sell-${calcId}-${lineId}`);
+  if (sellEl) sellEl.textContent = fmt(sell);
+
+  refreshTotals(calcId);
 }
 
-function recalcAll() {
-  const active = document.querySelector('.panel.active');
-  if (!active) return;
-  const id = active.id.replace('panel-', '');
-  const fns = { 'two-piece': calcTwoPiece, alm: calcAlm, timber: calcTimber, poly: calcPoly, soffit: calcSoffit, quickclad: calcQuickClad, waffle: calcWaffle, finishing: buildFinishingTable };
-  if (fns[id]) fns[id]();
+function refreshTotals(calcId) {
+  const state = CSTATE[calcId];
+  const gst = gGst();
+  const isTP = calcId === 'tp';
+
+  if (isTP) {
+    const grandTotal = state.lines.reduce((s, l) => s + liSell(l.suppCostBase, l.mup, l.comm) * l.qty, 0);
+    const grandGst = grandTotal * (1 + gst);
+    const sell6m = grandTotal / (state.lengths || 1);
+    const totEl = $el('sell-tp-total');
+    if (totEl) totEl.textContent = fmt(grandGst);
+    const sqmEl = $el('tp-out-per6m');
+    if (sqmEl) sqmEl.textContent = fmt(sell6m * (1 + gst));
+    const plmEl = $el('tp-out-perlm');
+    if (plmEl) plmEl.textContent = fmt(sell6m / 6 * (1 + gst));
+    const totOutEl = $el('tp-out-total-val');
+    if (totOutEl) totOutEl.textContent = fmt(grandGst);
+  } else {
+    const totalSellSqm = state.lines.reduce((s, l) => s + liSell(l.suppCostBase, l.mup, l.comm), 0);
+    const grandTotal = totalSellSqm * state.area * (1 + gst);
+    const sqmEl = $el(`${calcId}-out-sqm`);
+    const totEl = $el(`${calcId}-out-total`);
+    const tableEl = $el(`sell-${calcId}-total`);
+    if (sqmEl) sqmEl.textContent = fmt(totalSellSqm * (1 + gst));
+    if (totEl) totEl.textContent = fmt(grandTotal);
+    if (tableEl) tableEl.textContent = fmt(totalSellSqm);
+  }
+}
+
+// ====================================================
+// BREAKDOWN TABLE RENDERERS
+// ====================================================
+function renderAreaBd(calcId, tbody, lines) {
+  tbody.innerHTML = '';
+  lines.forEach(item => {
+    const sell = liSell(item.suppCostBase, item.mup, item.comm);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${item.label}</td>
+      <td class="num dim">${item.suppRateLabel}</td>
+      <td class="num dim">${item.qtyLabel}</td>
+      <td class="num"><input class="inline-in" type="number" value="${item.mup.toFixed(1)}" step="0.5" onchange="updateOvr('${calcId}','${item.id}','mup',this.value)"></td>
+      <td class="num"><input class="inline-in" type="number" value="${item.comm.toFixed(1)}" step="0.1" onchange="updateOvr('${calcId}','${item.id}','comm',this.value)"></td>
+      <td class="num" id="sell-${calcId}-${item.id}">${fmt(sell)}</td>`;
+    tbody.appendChild(tr);
+  });
+  const totalSell = lines.reduce((s, l) => s + liSell(l.suppCostBase, l.mup, l.comm), 0);
+  const tr = document.createElement('tr');
+  tr.className = 'total-row';
+  tr.innerHTML = `<td colspan="5">Total per m²</td><td class="num" id="sell-${calcId}-total">${fmt(totalSell)}</td>`;
+  tbody.appendChild(tr);
+}
+
+function renderTPBd(tbody, lines, lengths) {
+  tbody.innerHTML = '';
+  let grandTotal = 0;
+  lines.forEach(item => {
+    const rowSell = liSell(item.suppCostBase, item.mup, item.comm) * item.qty;
+    grandTotal += rowSell;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${item.label}</td>
+      <td class="num dim">${fmt(item.suppCostBase)}</td>
+      <td class="num dim">${fmtN(item.qty)}</td>
+      <td class="num"><input class="inline-in" type="number" value="${item.mup.toFixed(1)}" step="0.5" onchange="updateOvr('tp','${item.id}','mup',this.value)"></td>
+      <td class="num"><input class="inline-in" type="number" value="${item.comm.toFixed(1)}" step="0.1" onchange="updateOvr('tp','${item.id}','comm',this.value)"></td>
+      <td class="num" id="sell-tp-${item.id}">${fmt(rowSell)}</td>`;
+    tbody.appendChild(tr);
+  });
+  const gst = gGst();
+  const tr = document.createElement('tr');
+  tr.className = 'total-row';
+  tr.innerHTML = `<td colspan="5">Total${gst > 0 ? ' (inc GST)' : ' (ex GST)'}</td><td class="num" id="sell-tp-total">${fmt(grandTotal * (1 + gst))}</td>`;
+  tbody.appendChild(tr);
 }
 
 // ====================================================
 // TABS
 // ====================================================
-function showTab(name) {
+function showTab(name, el) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-  event.target.classList.add('active');
-  $('panel-' + name).classList.add('active');
-  const fns = { 'two-piece': calcTwoPiece, alm: calcAlm, timber: calcTimber, poly: calcPoly, soffit: calcSoffit, quickclad: calcQuickClad, waffle: calcWaffle, finishing: buildFinishingTable };
-  if (fns[name]) fns[name]();
+  if (el) el.classList.add('active');
+  $el('panel-' + name).classList.add('active');
+  const map = { 'two-piece': calcTwoPiece, alm: calcAlm, timber: calcTimber, poly: calcPoly, soffit: calcSoffit, quickclad: calcQuickClad, waffle: calcWaffle, finishing: buildFinishingTable, 'cc-quotes': loadCCQuotes };
+  if (map[name]) map[name]();
+}
+
+function recalcAll() {
+  const active = document.querySelector('.panel.active');
+  if (!active) return;
+  const name = active.id.replace('panel-', '');
+  const map = { 'two-piece': calcTwoPiece, alm: calcAlm, timber: calcTimber, poly: calcPoly, soffit: calcSoffit, quickclad: calcQuickClad, waffle: calcWaffle };
+  if (map[name]) map[name]();
 }
 
 function toggleTPMode() {
-  const mode = $('tp-mode').value;
-  $('tp-input-lengths').style.display = mode === 'lengths' ? '' : 'none';
-  $('tp-input-lm').style.display = mode === 'lm' ? '' : 'none';
-  $('tp-input-area').style.display = mode === 'area' ? '' : 'none';
+  const mode = $el('tp-mode').value;
+  $el('tp-input-lengths').style.display = mode === 'lengths' ? '' : 'none';
+  $el('tp-input-lm').style.display = mode === 'lm' ? '' : 'none';
+  $el('tp-input-area').style.display = mode === 'area' ? '' : 'none';
   calcTwoPiece();
 }
 
@@ -1091,83 +983,66 @@ function toggleTPMode() {
 // TWO-PIECE
 // ====================================================
 function calcTwoPiece() {
-  const { factor } = getGlobal();
-  const size = $('tp-size').value;
-  const finishKey = $('tp-finish').value;
-  const ecFinish = $('tp-ecfinish').value;
-  const mode = $('tp-mode').value;
+  const size = $el('tp-size').value;
+  const finishKey = $el('tp-finish').value;
+  const ecFinish = $el('tp-ecfinish').value;
+  const mode = $el('tp-mode').value;
+  const gst = gGst();
 
   const fm = TWO_PIECE.finishMap[finishKey];
   const baseCost6m = TWO_PIECE.baseCost[size][fm.base];
   const coverCost6m = TWO_PIECE.coverCost[size][fm.cover];
-  const comboCost6m = baseCost6m + coverCost6m;
-  const comboSell6m = comboCost6m * factor;
-  const comboSellLm = comboSell6m / 6;
 
-  // Quantity
-  let lengths, totalLm;
+  let lengths;
   if (mode === 'lengths') {
-    lengths = parseFloat($('tp-lengths').value) || 0;
-    totalLm = lengths * 6;
+    lengths = Math.ceil(parseFloat($el('tp-lengths').value) || 0);
   } else if (mode === 'lm') {
-    totalLm = parseFloat($('tp-lm').value) || 0;
-    lengths = Math.ceil(totalLm / 6);
+    lengths = Math.ceil((parseFloat($el('tp-lm').value) || 0) / 6);
   } else {
-    const area = parseFloat($('tp-area').value) || 0;
-    const centres = parseFloat($('tp-centres').value) || 100;
-    totalLm = area * (1000 / centres);
-    lengths = Math.ceil(totalLm / 6);
+    const area = parseFloat($el('tp-area').value) || 0;
+    const centres = parseFloat($el('tp-centres').value) || 100;
+    lengths = Math.ceil(area * (1000 / centres) / 6);
   }
+  const totalLm = lengths * 6;
+  const ecQty = parseInt($el('tp-ec-qty').value) || 0;
+  const ecCostEa = (ecFinish !== 'none' && ecQty > 0) ? TWO_PIECE.endCapCost[size][ecFinish] : 0;
 
-  const battenTotal = applyGst(lengths * comboSell6m);
+  const lines = [];
 
-  // End caps
-  let ecCostEa = 0, ecTotal = 0;
-  const ecQty = parseFloat($('tp-ec-qty').value) || 0;
+  const mc1 = getMupComm('tp', 'base');
+  lines.push({ id: 'base', label: 'Base Plate (6m)', suppRateLabel: fmt(baseCost6m), suppCostBase: baseCost6m, qty: lengths, mup: mc1.mup, comm: mc1.comm });
+
+  const mc2 = getMupComm('tp', 'cover');
+  lines.push({ id: 'cover', label: 'Cover Plate (6m)', suppRateLabel: fmt(coverCost6m), suppCostBase: coverCost6m, qty: lengths, mup: mc2.mup, comm: mc2.comm });
+
   if (ecFinish !== 'none' && ecQty > 0) {
-    ecCostEa = TWO_PIECE.endCapCost[size][ecFinish];
-    ecTotal = applyGst(ecQty * 2 * ecCostEa * factor);
+    const mc3 = getMupComm('tp', 'ec');
+    lines.push({ id: 'ec', label: `End Caps (${ecFinish === 'pc' ? 'PPC' : 'TE'}) × 2`, suppRateLabel: fmt(ecCostEa * 2), suppCostBase: ecCostEa * 2, qty: ecQty, mup: mc3.mup, comm: mc3.comm });
   }
 
-  const grandTotal = battenTotal + ecTotal;
+  CSTATE.tp.lines = lines;
+  CSTATE.tp.lengths = lengths;
 
-  // Outputs
-  $('tp-out-per6m').textContent = fmt(applyGst(comboSell6m));
-  $('tp-out-perlm').textContent = fmt(applyGst(comboSellLm));
-  $('tp-out-lengths-used').textContent = fmtN(lengths);
-  $('tp-out-lm-total').textContent = fmtN(totalLm, 1) + ' LM';
+  const grandTotal = lines.reduce((s, l) => s + liSell(l.suppCostBase, l.mup, l.comm) * l.qty, 0) * (1 + gst);
+  const sell6m = grandTotal / (lengths || 1);
 
-  // Breakdown
-  const tbody = $('tp-breakdown');
-  tbody.innerHTML = '';
-  const rows = [
-    ['Base Plate (6m)', fmt(baseCost6m), fmtN(lengths), fmt(lengths * baseCost6m * factor)],
-    ['Cover Plate (6m)', fmt(coverCost6m), fmtN(lengths), fmt(lengths * coverCost6m * factor)],
-  ];
-  if (ecFinish !== 'none' && ecQty > 0) {
-    rows.push([`End Caps (${ecFinish === 'pc' ? 'PPC' : 'TE'}) × 2ea`, fmt(ecCostEa), fmtN(ecQty * 2), fmt(ecQty * 2 * ecCostEa * factor)]);
-  }
-  rows.forEach(r => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${r[0]}</td><td class="num dim">${r[1]}</td><td class="num">${r[2]}</td><td class="num">${r[3]}</td>`;
-    tbody.appendChild(tr);
-  });
-  const subTr = document.createElement('tr');
-  subTr.className = 'total-row';
-  subTr.innerHTML = `<td colspan="3">Total${parseFloat($('g-gst').value) > 0 ? ' (inc GST)' : ' (ex GST)'}</td><td class="num">${fmt(grandTotal)}</td>`;
-  tbody.appendChild(subTr);
+  $el('tp-out-per6m').textContent = fmt(sell6m);
+  $el('tp-out-perlm').textContent = fmt(sell6m / 6);
+  $el('tp-out-lengths-used').textContent = fmtN(lengths);
+  $el('tp-out-lm-total').textContent = fmtN(totalLm, 1) + ' LM';
 
-  // Markup comparison
-  const mkupBody = $('tp-markup-body');
+  renderTPBd($el('tp-breakdown'), lines, lengths);
+
+  const mkupBody = $el('tp-markup-body');
   mkupBody.innerHTML = '';
-  const currentMup = parseFloat($('g-markup').value);
+  const cur = gMup();
+  const comboCost6m = baseCost6m + coverCost6m;
   [35, 40, 45, 50, 55, 60].forEach(m => {
     const f = 1 + m / 100;
     const per6 = comboCost6m * f;
-    const total = lengths * per6;
     const tr = document.createElement('tr');
-    tr.style.color = m == currentMup ? 'var(--accent)' : '';
-    tr.innerHTML = `<td>${m}%</td><td class="num">${fmt(per6)}</td><td class="num">${fmt(per6/6)}</td><td class="num">${fmt(total)}</td>`;
+    tr.style.color = m == cur ? 'var(--accent)' : '';
+    tr.innerHTML = `<td>${m}%</td><td class="num">${fmt(per6)}</td><td class="num">${fmt(per6/6)}</td><td class="num">${fmt(lengths * per6)}</td>`;
     mkupBody.appendChild(tr);
   });
 }
@@ -1176,85 +1051,75 @@ function calcTwoPiece() {
 // CONCEALED ALM
 // ====================================================
 function calcAlm() {
-  const { factor, markup } = getGlobal();
-  const size = $('alm-size').value;
-  const finish = $('alm-finish').value;
-  const bCentres = parseFloat($('alm-bcentres').value) || 100;
-  const tCentres = parseFloat($('alm-tcentres').value) || 600;
-  const acousticCostSqm = parseFloat($('alm-acoustic').value) || 0;
-  const area = parseFloat($('alm-area').value) || 100;
-  const bLength = parseFloat($('alm-blength').value) || 6;
+  const size = $el('alm-size').value;
+  const finish = $el('alm-finish').value;
+  const bCentres = parseFloat($el('alm-bcentres').value) || 100;
+  const tCentres = parseFloat($el('alm-tcentres').value) || 600;
+  const acousticCostSqm = parseFloat($el('alm-acoustic').value) || 0;
+  const area = parseFloat($el('alm-area').value) || 100;
+  const bLength = parseFloat($el('alm-blength').value) || 6;
+  const lme = gLme();
+  const gst = gGst();
 
-  // Batten LM per m²
   const battenLmPerSqm = 1000 / bCentres;
-
-  // Batten cost per LM
-  const millCost = ALM.millCost[size];
-  const finishCost = finish === 'mill' ? 0 : finish === 'ppc' ? ALM.ppcCost[size] : ALM.teCost[size];
-  const battenCostLm = millCost + finishCost;
-
-  // TCR cost per LM (Comport assembly + Capral raw)
-  const clipsPerTcr = Math.round(3600 / bCentres);
-  const tcrAssemblyCostPerUnit = ALM.TCR_BASE + clipsPerTcr * ALM.TCR_CLIP;
-  const tcrCapralCostPerUnit = ALM.TCR_CAPRAL;
-  const tcrTotalCostLm = (tcrAssemblyCostPerUnit + tcrCapralCostPerUnit) / ALM.TCR_LENGTH;
-
-  // TCR LM per m²
   const tcrLmPerSqm = 1000 / tCentres;
 
-  // Clips per m² (approx, includes ~10% wastage)
-  const clipsPerSqm = battenLmPerSqm * tcrLmPerSqm * 1.1;
+  const millCostLm = ALM.weight[size] * lme;
+  const finishCostLm = finish === 'mill' ? 0 : finish === 'ppc' ? ALM.ppcCost[size] : ALM.teCost[size];
 
-  // Per m² costs (pre-markup)
-  const battenCostSqm = battenLmPerSqm * battenCostLm;
-  const tcrCostSqm = tcrLmPerSqm * tcrTotalCostLm;
-  const clipCostSqm = clipsPerSqm * ALM.TCR_CLIP;
+  const clipsPerTcr = Math.round(3600 / bCentres);
+  const tcrAssemCostLm = (ALM.TCR_BASE + clipsPerTcr * ALM.TCR_CLIP) / ALM.TCR_LENGTH;
+  const tcrCapralCostLm = ALM.TCR_CAPRAL / ALM.TCR_LENGTH;
+  const clipsPerSqm = (battenLmPerSqm * tcrLmPerSqm * 1.1);
 
-  const totalCostSqm = battenCostSqm + tcrCostSqm + clipCostSqm + acousticCostSqm;
-  const totalSellSqm = totalCostSqm * factor;
-  const grandTotal = applyGst(area * totalSellSqm);
+  const lines = [];
 
-  // Number of batten lengths
-  const battenLengths = Math.ceil((area * battenLmPerSqm) / bLength);
+  const mc1 = getMupComm('alm', 'batten_mill');
+  lines.push({ id: 'batten_mill', label: `Batten Mill (${ALM.sizeLabel[size]})`, suppRateLabel: `${fmt(millCostLm)}/LM`, qtyLabel: `${battenLmPerSqm.toFixed(1)} LM/m²`, suppCostBase: millCostLm * battenLmPerSqm, mup: mc1.mup, comm: mc1.comm });
 
-  // Outputs
-  $('alm-out-sqm').textContent = fmt(applyGst(totalSellSqm));
-  $('alm-out-total').textContent = fmt(grandTotal);
-  $('alm-out-battenlm').textContent = fmtN(battenLmPerSqm, 1) + ' LM';
-  $('alm-out-lengths').textContent = fmtN(battenLengths) + ' ea';
-  $('alm-area-label').textContent = fmtN(area);
+  if (finishCostLm > 0) {
+    const mc2 = getMupComm('alm', 'batten_finish');
+    lines.push({ id: 'batten_finish', label: `Batten Finish (${finish.toUpperCase()})`, suppRateLabel: `${fmt(finishCostLm)}/LM`, qtyLabel: `${battenLmPerSqm.toFixed(1)} LM/m²`, suppCostBase: finishCostLm * battenLmPerSqm, mup: mc2.mup, comm: mc2.comm });
+  }
 
-  // Breakdown
-  const tbody = $('alm-breakdown');
-  tbody.innerHTML = '';
-  const rows = [
-    ['Batten (mill)', fmt(millCost * battenLmPerSqm), fmt(millCost * battenLmPerSqm * factor)],
-  ];
-  if (finishCost > 0) rows.push([`Batten finish (${finish.toUpperCase()})`, fmt(finishCost * battenLmPerSqm), fmt(finishCost * battenLmPerSqm * factor)]);
-  rows.push(['TCR Assembly + Capral', fmt(tcrCostSqm), fmt(tcrCostSqm * factor)]);
-  rows.push(['Support Clips', fmt(clipCostSqm), fmt(clipCostSqm * factor)]);
-  if (acousticCostSqm > 0) rows.push(['Acoustic Backing', fmt(acousticCostSqm), fmt(acousticCostSqm * factor)]);
+  const mc3 = getMupComm('alm', 'tcr_capral');
+  lines.push({ id: 'tcr_capral', label: 'TCR Rail (Capral)', suppRateLabel: `${fmt(tcrCapralCostLm)}/LM`, qtyLabel: `${tcrLmPerSqm.toFixed(1)} LM/m²`, suppCostBase: tcrCapralCostLm * tcrLmPerSqm, mup: mc3.mup, comm: mc3.comm });
 
-  rows.forEach(r => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${r[0]}</td><td class="num dim">${r[1]}</td><td class="num">${r[2]}</td>`;
-    tbody.appendChild(tr);
-  });
-  const totTr = document.createElement('tr');
-  totTr.className = 'total-row';
-  totTr.innerHTML = `<td>Total per m²</td><td class="num dim">${fmt(totalCostSqm)}</td><td class="num">${fmt(applyGst(totalSellSqm))}</td>`;
-  tbody.appendChild(totTr);
+  const mc4 = getMupComm('alm', 'tcr_assem');
+  lines.push({ id: 'tcr_assem', label: 'TCR Assembly (Comport)', suppRateLabel: `${fmt(tcrAssemCostLm)}/LM`, qtyLabel: `${tcrLmPerSqm.toFixed(1)} LM/m²`, suppCostBase: tcrAssemCostLm * tcrLmPerSqm, mup: mc4.mup, comm: mc4.comm });
 
-  // Markup comparison
-  const mkupBody = $('alm-markup-body');
+  const mc5 = getMupComm('alm', 'clips');
+  lines.push({ id: 'clips', label: 'Support Clips', suppRateLabel: `${fmt(ALM.TCR_CLIP)}/ea`, qtyLabel: `${clipsPerSqm.toFixed(1)} ea/m²`, suppCostBase: clipsPerSqm * ALM.TCR_CLIP, mup: mc5.mup, comm: mc5.comm });
+
+  if (acousticCostSqm > 0) {
+    const mc6 = getMupComm('alm', 'acoustic');
+    lines.push({ id: 'acoustic', label: 'Acoustic Backing', suppRateLabel: `${fmt(acousticCostSqm)}/m²`, qtyLabel: '1 m²/m²', suppCostBase: acousticCostSqm, mup: mc6.mup, comm: mc6.comm });
+  }
+
+  CSTATE.alm.lines = lines;
+  CSTATE.alm.area = area;
+
+  const totalSellSqm = lines.reduce((s, l) => s + liSell(l.suppCostBase, l.mup, l.comm), 0);
+  const grandTotal = totalSellSqm * area * (1 + gst);
+  const battenLengths = Math.ceil(area * battenLmPerSqm / bLength);
+
+  $el('alm-out-sqm').textContent = fmt(totalSellSqm * (1 + gst));
+  $el('alm-out-total').textContent = fmt(grandTotal);
+  $el('alm-out-battenlm').textContent = `${battenLmPerSqm.toFixed(1)} LM`;
+  $el('alm-out-lengths').textContent = `${battenLengths} ea`;
+  $el('alm-area-label').textContent = fmtN(area);
+
+  renderAreaBd('alm', $el('alm-breakdown'), lines);
+
+  const mkupBody = $el('alm-markup-body');
   mkupBody.innerHTML = '';
-  const currentMup = parseFloat($('g-markup').value);
+  const totalCostSqm = lines.reduce((s, l) => s + l.suppCostBase, 0);
+  const cur = gMup();
   [35, 40, 45, 50, 55, 60].forEach(m => {
     const f = 1 + m / 100;
-    const sellSqm = totalCostSqm * f;
     const tr = document.createElement('tr');
-    tr.style.color = m == currentMup ? 'var(--accent)' : '';
-    tr.innerHTML = `<td>${m}%</td><td class="num">${fmt(sellSqm)}</td><td class="num">${fmt(area * sellSqm)}</td>`;
+    tr.style.color = m == cur ? 'var(--accent)' : '';
+    tr.innerHTML = `<td>${m}%</td><td class="num">${fmt(totalCostSqm * f)}</td><td class="num">${fmt(area * totalCostSqm * f)}</td>`;
     mkupBody.appendChild(tr);
   });
 }
@@ -1263,56 +1128,67 @@ function calcAlm() {
 // CONCEALED TIMBER
 // ====================================================
 function calcTimber() {
-  const { factor } = getGlobal();
-  const speciesKey = $('tmb-species').value;
-  const finishKey = $('tmb-finish').value;
-  const bCentres = parseFloat($('tmb-centres').value) || 70;
-  const area = parseFloat($('tmb-area').value) || 30;
-  const acousticCost = parseFloat($('tmb-acoustic').value) || 0;
+  const speciesKey = $el('tmb-species').value;
+  const finishKey = $el('tmb-finish').value;
+  const bCentres = parseFloat($el('tmb-centres').value) || 70;
+  const tCentres = parseFloat($el('tmb-tcentres').value) || 600;
+  const area = parseFloat($el('tmb-area').value) || 30;
+  const acousticCostSqm = parseFloat($el('tmb-acoustic').value) || 0;
+  const gst = gGst();
 
   const species = TIMBER.species[speciesKey];
   const finish = TIMBER.finish[finishKey];
+  const battenLmPerSqm = 1000 / bCentres;
+  const tcrLmPerSqm = 1000 / tCentres;
 
-  const lmPerSqm = 1000 / bCentres;
-  const battenCostLm = species.millLm + finish.lm;
+  const clipsPerTcr = Math.round(3600 / bCentres);
+  const tcrAssemCostLm = (TIMBER.TCR_BASE + clipsPerTcr * TIMBER.TCR_CLIP) / TIMBER.TCR_LENGTH;
+  const tcrCapralCostLm = TIMBER.TCR_CAPRAL / TIMBER.TCR_LENGTH;
+  const clipsPerSqm = battenLmPerSqm * tcrLmPerSqm * 1.1;
 
-  // TCR at 600mm centres
-  const tcrLmPerSqm = 1000 / 600;
-  const tcrCostLm = TIMBER.TCR_ASSEM_LM + TIMBER.TCR_COST_LM;
-  const tcrCostSqm = tcrLmPerSqm * tcrCostLm;
+  const lines = [];
 
-  const battenCostSqm = lmPerSqm * battenCostLm;
-  const totalCostSqm = battenCostSqm + tcrCostSqm + acousticCost;
-  const totalSellSqm = totalCostSqm * factor;
-  const grandTotal = applyGst(area * totalSellSqm);
+  const mc1 = getMupComm('timber', 'timber_batten');
+  lines.push({ id: 'timber_batten', label: `${species.label} (timber)`, suppRateLabel: `${fmt(species.millLm)}/LM`, qtyLabel: `${battenLmPerSqm.toFixed(1)} LM/m²`, suppCostBase: species.millLm * battenLmPerSqm, mup: mc1.mup, comm: mc1.comm });
 
-  $('tmb-out-sqm').textContent = fmt(applyGst(totalSellSqm));
-  $('tmb-out-total').textContent = fmt(grandTotal);
+  const mc2 = getMupComm('timber', 'timber_finish');
+  lines.push({ id: 'timber_finish', label: finish.label, suppRateLabel: `${fmt(finish.lm)}/LM`, qtyLabel: `${battenLmPerSqm.toFixed(1)} LM/m²`, suppCostBase: finish.lm * battenLmPerSqm, mup: mc2.mup, comm: mc2.comm });
 
-  const tbody = $('tmb-breakdown');
-  tbody.innerHTML = '';
-  [
-    ['Timber Batten (material)', fmt(species.millLm * lmPerSqm), fmt(species.millLm * lmPerSqm * factor)],
-    ['Lacquer / Finish', fmt(finish.lm * lmPerSqm), fmt(finish.lm * lmPerSqm * factor)],
-    ['TCR Track + Assembly', fmt(tcrCostSqm), fmt(tcrCostSqm * factor)],
-    ...(acousticCost > 0 ? [['Acoustic', fmt(acousticCost), fmt(acousticCost * factor)]] : [])
-  ].forEach(r => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${r[0]}</td><td class="num dim">${r[1]}</td><td class="num">${r[2]}</td>`;
-    tbody.appendChild(tr);
-  });
-  const totTr = document.createElement('tr');
-  totTr.className = 'total-row';
-  totTr.innerHTML = `<td>Total per m²</td><td class="num dim">${fmt(totalCostSqm)}</td><td class="num">${fmt(applyGst(totalSellSqm))}</td>`;
-  tbody.appendChild(totTr);
+  const mc3 = getMupComm('timber', 'tcr_capral');
+  lines.push({ id: 'tcr_capral', label: 'TCR Rail (Capral)', suppRateLabel: `${fmt(tcrCapralCostLm)}/LM`, qtyLabel: `${tcrLmPerSqm.toFixed(1)} LM/m²`, suppCostBase: tcrCapralCostLm * tcrLmPerSqm, mup: mc3.mup, comm: mc3.comm });
 
-  const mkupBody = $('tmb-markup-body');
+  const mc4 = getMupComm('timber', 'tcr_assem');
+  lines.push({ id: 'tcr_assem', label: 'TCR Assembly (Comport)', suppRateLabel: `${fmt(tcrAssemCostLm)}/LM`, qtyLabel: `${tcrLmPerSqm.toFixed(1)} LM/m²`, suppCostBase: tcrAssemCostLm * tcrLmPerSqm, mup: mc4.mup, comm: mc4.comm });
+
+  const mc5 = getMupComm('timber', 'clips');
+  lines.push({ id: 'clips', label: 'Concealed Clips', suppRateLabel: `${fmt(TIMBER.TCR_CLIP)}/ea`, qtyLabel: `${clipsPerSqm.toFixed(1)} ea/m²`, suppCostBase: clipsPerSqm * TIMBER.TCR_CLIP, mup: mc5.mup, comm: mc5.comm });
+
+  if (acousticCostSqm > 0) {
+    const mc6 = getMupComm('timber', 'acoustic');
+    lines.push({ id: 'acoustic', label: 'Acoustic Backing', suppRateLabel: `${fmt(acousticCostSqm)}/m²`, qtyLabel: '1 m²/m²', suppCostBase: acousticCostSqm, mup: mc6.mup, comm: mc6.comm });
+  }
+
+  CSTATE.timber.lines = lines;
+  CSTATE.timber.area = area;
+
+  const totalSellSqm = lines.reduce((s, l) => s + liSell(l.suppCostBase, l.mup, l.comm), 0);
+  const grandTotal = totalSellSqm * area * (1 + gst);
+
+  $el('tmb-out-sqm').textContent = fmt(totalSellSqm * (1 + gst));
+  $el('tmb-out-total').textContent = fmt(grandTotal);
+  $el('tmb-out-battenlm').textContent = `${battenLmPerSqm.toFixed(1)} LM`;
+  $el('tmb-out-clipsm2').textContent = fmtN(clipsPerSqm, 1);
+
+  renderAreaBd('timber', $el('tmb-breakdown'), lines);
+
+  const mkupBody = $el('tmb-markup-body');
   mkupBody.innerHTML = '';
-  const currentMup = parseFloat($('g-markup').value);
-  [35, 40, 45, 50].forEach(m => {
+  const totalCostSqm = lines.reduce((s, l) => s + l.suppCostBase, 0);
+  const cur = gMup();
+  [30, 35, 40, 45, 50].forEach(m => {
     const f = 1 + m / 100;
     const tr = document.createElement('tr');
-    tr.style.color = m == currentMup ? 'var(--accent)' : '';
+    tr.style.color = m == cur ? 'var(--accent)' : '';
     tr.innerHTML = `<td>${m}%</td><td class="num">${fmt(totalCostSqm * f)}</td><td class="num">${fmt(area * totalCostSqm * f)}</td>`;
     mkupBody.appendChild(tr);
   });
@@ -1322,62 +1198,57 @@ function calcTimber() {
 // POLY
 // ====================================================
 function calcPoly() {
-  const { factor } = getGlobal();
-  const finLength = parseFloat($('poly-finlength').value) || 2400;
-  const finFinish = $('poly-finish').value;
-  const trackFinish = $('poly-trackfinish').value;
-  const centres = parseFloat($('poly-centres').value) || 100;
-  const area = parseFloat($('poly-area').value) || 100;
+  const finLength = parseInt($el('poly-finlength').value) || 2400;
+  const finFinish = $el('poly-finish').value;
+  const trackFinish = $el('poly-trackfinish').value;
+  const centres = parseFloat($el('poly-centres').value) || 100;
+  const area = parseFloat($el('poly-area').value) || 100;
+  const gst = gGst();
   const finLenM = finLength / 1000;
 
-  // Fins per m²: 1 fin per 'centres' mm gap, running full height (finLength)
-  const finsPerSqm = 1000 / centres / finLenM;
+  const finsPerSqm = (1000 / centres) / finLenM;
   const finCostEa = POLY.finCost[`${finLength}_${finFinish}`] || POLY.finCost['2400_frost'];
-  const finCostSqm = finsPerSqm * finCostEa;
-
-  // Baffle track: same # as fins, same length
   const trackCostEa = POLY.trackCost[trackFinish];
-  const trackCostSqm = finsPerSqm * trackCostEa;
-
-  // TCR
   const tcrLmPerSqm = 1000 / 600;
-  const tcrCostSqm = tcrLmPerSqm * (POLY.TCR_ASSEMBLY_LM + POLY.TCR_CAPRAL_LM);
+  const clipsPerTcr = Math.round(3600 / centres);
+  const tcrAssemCostLm = (POLY.TCR_BASE + clipsPerTcr * POLY.TCR_CLIP) / POLY.TCR_LENGTH;
+  const tcrCapralCostLm = POLY.TCR_CAPRAL / POLY.TCR_LENGTH;
+  const tcrCostSqm = tcrLmPerSqm * (tcrAssemCostLm + tcrCapralCostLm);
 
-  const totalCostSqm = finCostSqm + trackCostSqm + tcrCostSqm;
-  const totalSellSqm = totalCostSqm * factor;
-  const grandTotal = applyGst(area * totalSellSqm);
+  const lines = [];
 
+  const mc1 = getMupComm('poly', 'fin');
+  lines.push({ id: 'fin', label: `Poly Fin (${finLenM}m, ${finFinish})`, suppRateLabel: `${fmt(finCostEa)}/ea`, qtyLabel: `${finsPerSqm.toFixed(2)} ea/m²`, suppCostBase: finsPerSqm * finCostEa, mup: mc1.mup, comm: mc1.comm });
+
+  const mc2 = getMupComm('poly', 'track');
+  lines.push({ id: 'track', label: `Baffle Track (${trackFinish === 'black_ppc' ? 'Black PPC' : 'Mill'})`, suppRateLabel: `${fmt(trackCostEa)}/ea`, qtyLabel: `${finsPerSqm.toFixed(2)} ea/m²`, suppCostBase: finsPerSqm * trackCostEa, mup: mc2.mup, comm: mc2.comm });
+
+  const mc3 = getMupComm('poly', 'tcr');
+  lines.push({ id: 'tcr', label: 'TCR Track + Assembly', suppRateLabel: `${fmt(tcrAssemCostLm + tcrCapralCostLm)}/LM`, qtyLabel: `${tcrLmPerSqm.toFixed(1)} LM/m²`, suppCostBase: tcrCostSqm, mup: mc3.mup, comm: mc3.comm });
+
+  CSTATE.poly.lines = lines;
+  CSTATE.poly.area = area;
+
+  const totalSellSqm = lines.reduce((s, l) => s + liSell(l.suppCostBase, l.mup, l.comm), 0);
+  const grandTotal = totalSellSqm * area * (1 + gst);
   const totalFins = Math.ceil(area * finsPerSqm);
-  const tcrLengths = Math.ceil(area * tcrLmPerSqm / ALM.TCR_LENGTH);
+  const tcrLengths = Math.ceil(area * tcrLmPerSqm / POLY.TCR_LENGTH);
 
-  $('poly-out-sqm').textContent = fmt(applyGst(totalSellSqm));
-  $('poly-out-total').textContent = fmt(grandTotal);
-  $('poly-out-fins').textContent = fmtN(totalFins) + ' ea';
-  $('poly-out-tcr').textContent = fmtN(tcrLengths) + ' ea';
+  $el('poly-out-sqm').textContent = fmt(totalSellSqm * (1 + gst));
+  $el('poly-out-total').textContent = fmt(grandTotal);
+  $el('poly-out-fins').textContent = `${fmtN(totalFins)} ea`;
+  $el('poly-out-tcr').textContent = `${fmtN(tcrLengths)} ea`;
 
-  const tbody = $('poly-breakdown');
-  tbody.innerHTML = '';
-  [
-    [`Poly Fin (${finLenM}m, ${finFinish})`, fmt(finCostEa), fmtN(totalFins), fmt(area * finCostSqm)],
-    [`Baffle Track (${trackFinish === 'black_ppc' ? 'Black PPC' : 'Mill'})`, fmt(trackCostEa), fmtN(totalFins), fmt(area * trackCostSqm)],
-    ['TCR Track + Assembly', fmt(tcrCostSqm), '—', fmt(area * tcrCostSqm)]
-  ].forEach(r => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${r[0]}</td><td class="num dim">${r[1]}</td><td class="num">${r[2]}</td><td class="num">${r[3]}</td>`;
-    tbody.appendChild(tr);
-  });
-  const totTr = document.createElement('tr');
-  totTr.className = 'total-row';
-  totTr.innerHTML = `<td colspan="3">Total</td><td class="num">${fmt(grandTotal)}</td>`;
-  tbody.appendChild(totTr);
+  renderAreaBd('poly', $el('poly-breakdown'), lines);
 
-  const mkupBody = $('poly-markup-body');
+  const mkupBody = $el('poly-markup-body');
   mkupBody.innerHTML = '';
-  const currentMup = parseFloat($('g-markup').value);
+  const totalCostSqm = lines.reduce((s, l) => s + l.suppCostBase, 0);
+  const cur = gMup();
   [35, 40, 45, 50, 60, 100].forEach(m => {
     const f = 1 + m / 100;
     const tr = document.createElement('tr');
-    tr.style.color = m == currentMup ? 'var(--accent)' : '';
+    tr.style.color = m == cur ? 'var(--accent)' : '';
     tr.innerHTML = `<td>${m}%</td><td class="num">${fmt(totalCostSqm * f)}</td><td class="num">${fmt(area * totalCostSqm * f)}</td>`;
     mkupBody.appendChild(tr);
   });
@@ -1387,61 +1258,61 @@ function calcPoly() {
 // SOFFIT LINER
 // ====================================================
 function calcSoffit() {
-  const { factor } = getGlobal();
-  const finKey = $('sf-finish').value;
-  const area = parseFloat($('sf-area').value) || 50;
-  const trimFinish = $('sf-trimfinish').value;
-  const topTrimLm = parseFloat($('sf-toptrim').value) || 0;
-  const botTrimLm = parseFloat($('sf-bottrim').value) || 0;
-  const starterLm = parseFloat($('sf-starter').value) || 0;
+  const finKey = $el('sf-finish').value;
+  const area = parseFloat($el('sf-area').value) || 50;
+  const trimFinish = $el('sf-trimfinish').value;
+  const topTrimLm = parseFloat($el('sf-toptrim').value) || 0;
+  const botTrimLm = parseFloat($el('sf-bottrim').value) || 0;
+  const starterLm = parseFloat($el('sf-starter').value) || 0;
+  const gst = gGst();
 
   const lmPerSqm = SOFFIT.lmPerSqm;
-  const totalLm = area * lmPerSqm;
+  const totalLm = Math.ceil(area * lmPerSqm);
   const finCostLm = SOFFIT.finish[finKey].lm;
-
   const baseCostSqm = SOFFIT.baseLm * lmPerSqm;
   const finCostSqm = finCostLm * lmPerSqm;
-  const totalCostSqm = baseCostSqm + finCostSqm;
-  const totalSellSqm = totalCostSqm * factor;
 
-  let trimCost = 0;
-  if (trimFinish !== 'none') {
-    const tf = trimFinish === 'te' ? 'te' : 'mill';
-    trimCost = topTrimLm * SOFFIT.trims.top[tf] + botTrimLm * SOFFIT.trims.bottom[tf] + starterLm * SOFFIT.trims.starter[tf];
-    trimCost *= factor;
+  const lines = [];
+
+  const mc1 = getMupComm('sf', 'base');
+  lines.push({ id: 'base', label: 'V-Groove Base (Mill)', suppRateLabel: `${fmt(SOFFIT.baseLm)}/LM`, qtyLabel: `${lmPerSqm.toFixed(2)} LM/m²`, suppCostBase: baseCostSqm, mup: mc1.mup, comm: mc1.comm });
+
+  if (finCostSqm > 0) {
+    const mc2 = getMupComm('sf', 'finish');
+    lines.push({ id: 'finish', label: SOFFIT.finish[finKey].label, suppRateLabel: `${fmt(finCostLm)}/LM`, qtyLabel: `${lmPerSqm.toFixed(2)} LM/m²`, suppCostBase: finCostSqm, mup: mc2.mup, comm: mc2.comm });
   }
 
-  const grandTotal = applyGst(area * totalSellSqm + trimCost);
+  let trimCostRaw = 0;
+  if (trimFinish !== 'none') {
+    const tf = trimFinish === 'te' ? 'te' : 'mill';
+    trimCostRaw = topTrimLm * SOFFIT.trims.top[tf] + botTrimLm * SOFFIT.trims.bottom[tf] + starterLm * SOFFIT.trims.starter[tf];
+    if (trimCostRaw > 0) {
+      const mc3 = getMupComm('sf', 'trims');
+      lines.push({ id: 'trims', label: 'Trims', suppRateLabel: '—', qtyLabel: `${topTrimLm + botTrimLm + starterLm} LM total`, suppCostBase: trimCostRaw / area, mup: mc3.mup, comm: mc3.comm });
+    }
+  }
 
-  $('sf-out-sqm').textContent = fmt(applyGst(totalSellSqm));
-  $('sf-out-total').textContent = fmt(grandTotal);
-  $('sf-out-lm').textContent = fmtN(totalLm, 0) + ' LM';
-  $('sf-out-cost').textContent = fmt(area * totalCostSqm);
+  CSTATE.sf.lines = lines;
+  CSTATE.sf.area = area;
 
-  const tbody = $('sf-breakdown');
-  tbody.innerHTML = '';
-  const rows = [
-    ['V-Groove Base (Mill)', fmt(baseCostSqm), fmt(baseCostSqm * factor), fmt(area * baseCostSqm * factor)]
-  ];
-  if (finCostSqm > 0) rows.push([SOFFIT.finish[finKey].label, fmt(finCostSqm), fmt(finCostSqm * factor), fmt(area * finCostSqm * factor)]);
-  if (trimCost > 0) rows.push(['Trims (all)', '—', '—', fmt(trimCost)]);
-  rows.forEach(r => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${r[0]}</td><td class="num dim">${r[1]}</td><td class="num">${r[2]}</td><td class="num">${r[3]}</td>`;
-    tbody.appendChild(tr);
-  });
-  const totTr = document.createElement('tr');
-  totTr.className = 'total-row';
-  totTr.innerHTML = `<td colspan="3">Total</td><td class="num">${fmt(grandTotal)}</td>`;
-  tbody.appendChild(totTr);
+  const totalSellSqm = lines.reduce((s, l) => s + liSell(l.suppCostBase, l.mup, l.comm), 0);
+  const grandTotal = totalSellSqm * area * (1 + gst);
+  const totalCostSqm = lines.reduce((s, l) => s + l.suppCostBase, 0);
 
-  const mkupBody = $('sf-markup-body');
+  $el('sf-out-sqm').textContent = fmt(totalSellSqm * (1 + gst));
+  $el('sf-out-total').textContent = fmt(grandTotal);
+  $el('sf-out-lm').textContent = `${fmtN(totalLm)} LM`;
+  $el('sf-out-cost').textContent = fmt(area * totalCostSqm);
+
+  renderAreaBd('sf', $el('sf-breakdown'), lines);
+
+  const mkupBody = $el('sf-markup-body');
   mkupBody.innerHTML = '';
-  const currentMup = parseFloat($('g-markup').value);
+  const cur = gMup();
   [30, 35, 40, 45, 50].forEach(m => {
     const f = 1 + m / 100;
     const tr = document.createElement('tr');
-    tr.style.color = m == currentMup ? 'var(--accent)' : '';
+    tr.style.color = m == cur ? 'var(--accent)' : '';
     tr.innerHTML = `<td>${m}%</td><td class="num">${fmt(totalCostSqm * f)}</td><td class="num">${fmt(area * totalCostSqm * f)}</td>`;
     mkupBody.appendChild(tr);
   });
@@ -1451,60 +1322,55 @@ function calcSoffit() {
 // QUICK CLAD
 // ====================================================
 function calcQuickClad() {
-  const { factor } = getGlobal();
-  const batten = $('qc-batten').value;
-  const finish = $('qc-finish').value;
-  const area = parseFloat($('qc-area').value) || 50;
-  const ecType = $('qc-ec').value;
-  const ecQty = parseFloat($('qc-ec-qty').value) || 0;
+  const batten = $el('qc-batten').value;
+  const finish = $el('qc-finish').value;
+  const area = parseFloat($el('qc-area').value) || 50;
+  const ecType = $el('qc-ec').value;
+  const ecQty = Math.ceil(parseFloat($el('qc-ec-qty').value) || 0);
+  const gst = gGst();
 
   const backingLmPerSqm = QUICKCLAD.backingLmPerSqm;
   const battenLmPerSqm = QUICKCLAD.battenLmPerSqm;
-
   const backingCostLm = QUICKCLAD.backingCost[finish];
   const battenCostLm = QUICKCLAD.battenCost[batten][finish] || QUICKCLAD.battenCost[batten]['te_under1200'];
-
   const backingCostSqm = backingCostLm * backingLmPerSqm;
   const battenCostSqm = battenCostLm * battenLmPerSqm;
-  const totalCostSqm = backingCostSqm + battenCostSqm;
-  const totalSellSqm = totalCostSqm * factor;
 
-  let ecTotal = 0;
+  const lines = [];
+
+  const mc1 = getMupComm('qc', 'backing');
+  lines.push({ id: 'backing', label: 'Backing Plate', suppRateLabel: `${fmt(backingCostLm)}/LM`, qtyLabel: `${backingLmPerSqm.toFixed(2)} LM/m²`, suppCostBase: backingCostSqm, mup: mc1.mup, comm: mc1.comm });
+
+  const mc2 = getMupComm('qc', 'batten');
+  lines.push({ id: 'batten', label: `Batten (${batten === '18x30' ? '18×30' : '29×30'})`, suppRateLabel: `${fmt(battenCostLm)}/LM`, qtyLabel: `${battenLmPerSqm.toFixed(2)} LM/m²`, suppCostBase: battenCostSqm, mup: mc2.mup, comm: mc2.comm });
+
   if (ecType !== 'none' && ecQty > 0) {
     const ecCost = QUICKCLAD.endCaps[batten][ecType === 'mill' ? 'mill' : 'te'];
-    ecTotal = applyGst(ecQty * ecCost * factor);
+    const mc3 = getMupComm('qc', 'ec');
+    lines.push({ id: 'ec', label: `End Caps (${ecType})`, suppRateLabel: `${fmt(ecCost)}/ea`, qtyLabel: `${ecQty} ea`, suppCostBase: (ecCost * ecQty) / area, mup: mc3.mup, comm: mc3.comm });
   }
 
-  const grandTotal = applyGst(area * totalSellSqm) + ecTotal;
+  CSTATE.qc.lines = lines;
+  CSTATE.qc.area = area;
 
-  $('qc-out-sqm').textContent = fmt(applyGst(totalSellSqm));
-  $('qc-out-total').textContent = fmt(grandTotal);
-  $('qc-out-backing-lm').textContent = fmtN(area * backingLmPerSqm, 0) + ' LM';
-  $('qc-out-batten-lm').textContent = fmtN(area * battenLmPerSqm, 0) + ' LM';
+  const totalSellSqm = lines.reduce((s, l) => s + liSell(l.suppCostBase, l.mup, l.comm), 0);
+  const grandTotal = totalSellSqm * area * (1 + gst);
 
-  const tbody = $('qc-breakdown');
-  tbody.innerHTML = '';
-  [
-    ['Backing Plate', fmt(backingCostLm), fmt(backingCostSqm), fmt(area * backingCostSqm * factor)],
-    [`Batten (${batten === '18x30' ? '18×30' : '29×30'})`, fmt(battenCostLm), fmt(battenCostSqm), fmt(area * battenCostSqm * factor)],
-    ...(ecTotal > 0 ? [['End Caps', '—', '—', fmt(ecTotal)]] : [])
-  ].forEach(r => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${r[0]}</td><td class="num dim">${r[1]}/LM</td><td class="num">${r[2]}</td><td class="num">${r[3]}</td>`;
-    tbody.appendChild(tr);
-  });
-  const totTr = document.createElement('tr');
-  totTr.className = 'total-row';
-  totTr.innerHTML = `<td colspan="3">Total</td><td class="num">${fmt(grandTotal)}</td>`;
-  tbody.appendChild(totTr);
+  $el('qc-out-sqm').textContent = fmt(totalSellSqm * (1 + gst));
+  $el('qc-out-total').textContent = fmt(grandTotal);
+  $el('qc-out-backing-lm').textContent = `${fmtN(Math.ceil(area * backingLmPerSqm))} LM`;
+  $el('qc-out-batten-lm').textContent = `${fmtN(Math.ceil(area * battenLmPerSqm))} LM`;
 
-  const mkupBody = $('qc-markup-body');
+  renderAreaBd('qc', $el('qc-breakdown'), lines);
+
+  const mkupBody = $el('qc-markup-body');
   mkupBody.innerHTML = '';
-  const currentMup = parseFloat($('g-markup').value);
+  const totalCostSqm = (backingCostSqm + battenCostSqm);
+  const cur = gMup();
   [35, 40, 45, 50].forEach(m => {
     const f = 1 + m / 100;
     const tr = document.createElement('tr');
-    tr.style.color = m == currentMup ? 'var(--accent)' : '';
+    tr.style.color = m == cur ? 'var(--accent)' : '';
     tr.innerHTML = `<td>${m}%</td><td class="num">${fmt(totalCostSqm * f)}</td><td class="num">${fmt(area * totalCostSqm * f)}</td>`;
     mkupBody.appendChild(tr);
   });
@@ -1514,41 +1380,43 @@ function calcQuickClad() {
 // WAFFLE
 // ====================================================
 function calcWaffle() {
-  const { factor } = getGlobal();
-  const moduleKey = $('wf-module').value;
-  const area = parseFloat($('wf-area').value) || 100;
-
+  const moduleKey = $el('wf-module').value;
+  const area = parseFloat($el('wf-area').value) || 100;
+  const gst = gGst();
   const mod = WAFFLE.modules[moduleKey];
-  const totalCostSqm = mod.costSqm;
-  const totalSellSqm = totalCostSqm * factor;
-  const grandTotal = applyGst(area * totalSellSqm);
 
+  const lines = [];
+  const mc1 = getMupComm('wf', 'modules');
+  lines.push({ id: 'modules', label: `Waffle System (${moduleKey === '450x450' ? '450×450' : '600×600'} module)`, suppRateLabel: `${fmt(mod.costSqm)}/m²`, qtyLabel: '1 m²/m²', suppCostBase: mod.costSqm, mup: mc1.mup, comm: mc1.comm });
+
+  CSTATE.wf.lines = lines;
+  CSTATE.wf.area = area;
+
+  const totalSellSqm = liSell(mod.costSqm, mc1.mup, mc1.comm);
+  const grandTotal = totalSellSqm * area * (1 + gst);
   const totalModules = Math.ceil(area * mod.modsPerSqm);
-  const totalMain = Math.ceil(area * mod.mainPerSqm);
-  const totalCross = Math.ceil(area * mod.crossPerSqm);
-  const totalBrackets = Math.ceil(area * mod.bracketPerSqm);
 
-  $('wf-out-sqm').textContent = fmt(applyGst(totalSellSqm));
-  $('wf-out-total').textContent = fmt(grandTotal);
-  $('wf-out-modules').textContent = fmtN(totalModules);
-  $('wf-out-cost').textContent = fmt(area * totalCostSqm);
+  $el('wf-out-sqm').textContent = fmt(totalSellSqm * (1 + gst));
+  $el('wf-out-total').textContent = fmt(grandTotal);
+  $el('wf-out-modules').textContent = fmtN(totalModules);
+  $el('wf-out-cost').textContent = fmt(area * mod.costSqm);
 
-  const qbody = $('wf-quantities');
-  qbody.innerHTML = `
+  $el('wf-quantities').innerHTML = `
     <tr><td style="color:var(--text-dim);font-size:11px">Modules</td><td class="num">${fmtN(totalModules)}</td></tr>
-    <tr><td style="color:var(--text-dim);font-size:11px">Main Battens</td><td class="num">${fmtN(totalMain)}</td></tr>
-    <tr><td style="color:var(--text-dim);font-size:11px">Cross Battens</td><td class="num">${fmtN(totalCross)}</td></tr>
-    <tr><td style="color:var(--text-dim);font-size:11px">Waffle Brackets</td><td class="num">${fmtN(totalBrackets)}</td></tr>
-  `;
+    <tr><td style="color:var(--text-dim);font-size:11px">Main Battens</td><td class="num">${fmtN(Math.ceil(area * mod.mainPerSqm))}</td></tr>
+    <tr><td style="color:var(--text-dim);font-size:11px">Cross Battens</td><td class="num">${fmtN(Math.ceil(area * mod.crossPerSqm))}</td></tr>
+    <tr><td style="color:var(--text-dim);font-size:11px">Waffle Brackets</td><td class="num">${fmtN(Math.ceil(area * mod.bracketPerSqm))}</td></tr>`;
 
-  const mkupBody = $('wf-markup-body');
+  renderAreaBd('wf', $el('wf-breakdown'), lines);
+
+  const mkupBody = $el('wf-markup-body');
   mkupBody.innerHTML = '';
-  const currentMup = parseFloat($('g-markup').value);
+  const cur = gMup();
   [40, 45, 50].forEach(m => {
     const f = 1 + m / 100;
     const tr = document.createElement('tr');
-    tr.style.color = m == currentMup ? 'var(--accent)' : '';
-    tr.innerHTML = `<td>${m}%</td><td class="num">${fmt(totalCostSqm)}</td><td class="num">${fmt(totalCostSqm * f)}</td><td class="num">${fmt(area * totalCostSqm * f)}</td>`;
+    tr.style.color = m == cur ? 'var(--accent)' : '';
+    tr.innerHTML = `<td>${m}%</td><td class="num">${fmt(mod.costSqm)}</td><td class="num">${fmt(mod.costSqm * f)}</td><td class="num">${fmt(area * mod.costSqm * f)}</td>`;
     mkupBody.appendChild(tr);
   });
 }
@@ -1557,7 +1425,7 @@ function calcWaffle() {
 // FINISHING REFERENCE
 // ====================================================
 function buildFinishingTable() {
-  const tbody = $('ppc-table-body');
+  const tbody = $el('ppc-table-body');
   tbody.innerHTML = '';
   FINISHING.ppc.forEach(r => {
     const tr = document.createElement('tr');
@@ -1565,7 +1433,7 @@ function buildFinishingTable() {
     tbody.appendChild(tr);
   });
 
-  const ecBody = $('ec-table-body');
+  const ecBody = $el('ec-table-body');
   ecBody.innerHTML = '';
   FINISHING.endCaps.forEach(r => {
     const tr = document.createElement('tr');
@@ -1573,40 +1441,185 @@ function buildFinishingTable() {
     ecBody.appendChild(tr);
   });
 
-  const teBody = $('te-table-body');
+  const teBody = $el('te-table-body');
   teBody.innerHTML = '';
-  const teRates = [
-    ['25d × 90w', 251, 7.52, null],
-    ['50d × 25w', 171, 5.23, null],
-    ['30d × 30w', 141, 4.68, null],
-    ['50mm Tube', 178, 6.40, null],
-    ['50d × 50w', 221, 6.40, null],
-    ['100d × 25w', 271, 8.20, null],
-    ['100d × 50w', 321, 8.88, null],
-    ['150d × 50w', 481, 13.62, null],
-    ['200d × 50w', 581, 19.75, null]
-  ];
-  teRates.forEach(r => {
+  [
+    ['25d × 90w', 251, 7.52], ['50d × 25w', 171, 5.23], ['30d × 30w', 141, 4.68],
+    ['50mm Tube', 178, 6.40], ['50d × 50w', 221, 6.40], ['100d × 25w', 271, 8.20],
+    ['100d × 50w', 321, 8.88], ['150d × 50w', 481, 13.62], ['200d × 50w', 581, 19.75]
+  ].forEach(r => {
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${r[0]}</td><td>${r[1]}</td><td class="num">${fmt(r[2])}</td><td class="num">${r[3] ? fmt(r[3]) : '—'}</td>`;
+    tr.innerHTML = `<td>${r[0]}</td><td>${r[1]}</td><td class="num">${fmt(r[2])}</td><td class="num">—</td>`;
     teBody.appendChild(tr);
   });
+}
+
+// ====================================================
+// SAVE MODAL
+// ====================================================
+async function openSaveModal(calcId) {
+  _saveCalcId = calcId;
+  _pendingQnum = null;
+  $el('modal-project').value = '';
+  $el('modal-qnum').textContent = '...';
+  $el('modal-status').textContent = '';
+  $el('modal-save-btn').disabled = false;
+  $el('modal-calc-type').textContent = calcId === 'alm' ? 'Concealed Clip — Aluminium' : 'Concealed Clip — Timber';
+  $el('save-modal').style.display = 'flex';
+
+  try {
+    if (!sb) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const { data, error } = await sb.rpc('get_next_cc_quote_number');
+    if (error) throw error;
+    _pendingQnum = data;
+    $el('modal-qnum').textContent = data;
+  } catch (e) {
+    $el('modal-qnum').textContent = '—';
+    $el('modal-status').textContent = 'Could not fetch quote number: ' + e.message;
+  }
+}
+
+function closeSaveModal() {
+  $el('save-modal').style.display = 'none';
+  _saveCalcId = null;
+  _pendingQnum = null;
+}
+
+async function confirmSave() {
+  const projectName = $el('modal-project').value.trim();
+  if (!projectName) { $el('modal-status').textContent = 'Enter a project name.'; return; }
+  if (!_pendingQnum) { $el('modal-status').textContent = 'Quote number not ready — try again.'; return; }
+
+  $el('modal-save-btn').disabled = true;
+  $el('modal-status').textContent = 'Saving...';
+
+  const calcId = _saveCalcId;
+  const state = CSTATE[calcId];
+  const gst = gGst();
+  const totalSellSqm = state.lines.reduce((s, l) => s + liSell(l.suppCostBase, l.mup, l.comm), 0);
+  const grandTotal = totalSellSqm * state.area;
+
+  const config = {
+    calcId,
+    area: state.area,
+    gMup: gMup(), gComm: gComm(), gLme: gLme(), gGst: gst,
+    inputs: buildInputSnapshot(calcId)
+  };
+
+  try {
+    const { error } = await sb.from('cc_quotes').insert({
+      quote_number: _pendingQnum,
+      project_name: projectName,
+      calculator_type: calcId,
+      config,
+      line_items: state.lines,
+      total_ex_gst: parseFloat(grandTotal.toFixed(2)),
+      sqm_rate: parseFloat(totalSellSqm.toFixed(2)),
+      area: state.area
+    });
+    if (error) throw error;
+    $el('modal-status').textContent = `Saved as ${_pendingQnum}`;
+    setTimeout(closeSaveModal, 1500);
+  } catch (e) {
+    $el('modal-status').textContent = 'Save failed: ' + e.message;
+    $el('modal-save-btn').disabled = false;
+  }
+}
+
+function buildInputSnapshot(calcId) {
+  if (calcId === 'alm') return {
+    size: $el('alm-size').value, finish: $el('alm-finish').value,
+    bCentres: $el('alm-bcentres').value, tCentres: $el('alm-tcentres').value,
+    acoustic: $el('alm-acoustic').value, area: $el('alm-area').value, bLength: $el('alm-blength').value
+  };
+  if (calcId === 'timber') return {
+    species: $el('tmb-species').value, finish: $el('tmb-finish').value,
+    centres: $el('tmb-centres').value, tCentres: $el('tmb-tcentres').value,
+    area: $el('tmb-area').value, acoustic: $el('tmb-acoustic').value
+  };
+  return {};
+}
+
+// ====================================================
+// CC QUOTES
+// ====================================================
+async function loadCCQuotes() {
+  const list = $el('cc-quotes-list');
+  list.innerHTML = '<div class="cc-empty">Loading...</div>';
+  try {
+    if (!sb) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const { data, error } = await sb.from('cc_quotes').select('*').order('created_at', { ascending: false }).limit(50);
+    if (error) throw error;
+    if (!data || data.length === 0) {
+      list.innerHTML = '<div class="cc-empty">No quotes saved yet.</div>';
+      return;
+    }
+    list.innerHTML = '';
+    data.forEach(q => {
+      const d = new Date(q.created_at);
+      const dateStr = d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
+      const typeLabel = q.calculator_type === 'alm' ? 'Alum' : 'Timber';
+      const div = document.createElement('div');
+      div.className = 'cc-card';
+      div.onclick = () => restoreCCQuote(q);
+      div.innerHTML = `
+        <div>
+          <div class="cc-card-name">${q.project_name}<span class="tag">${typeLabel}</span></div>
+          <div class="cc-card-meta">Quote #${q.quote_number} · ${dateStr} · ${fmtN(q.area, 0)} m²</div>
+        </div>
+        <div class="cc-card-total">${fmt(q.total_ex_gst)}</div>`;
+      list.appendChild(div);
+    });
+  } catch (e) {
+    list.innerHTML = `<div class="cc-empty">Error loading quotes: ${e.message}</div>`;
+  }
+}
+
+function restoreCCQuote(q) {
+  const calcId = q.calculator_type;
+  const inp = q.config?.inputs || {};
+
+  if (calcId === 'alm') {
+    if (inp.size) $el('alm-size').value = inp.size;
+    if (inp.finish) $el('alm-finish').value = inp.finish;
+    if (inp.bCentres) $el('alm-bcentres').value = inp.bCentres;
+    if (inp.tCentres) $el('alm-tcentres').value = inp.tCentres;
+    if (inp.acoustic !== undefined) $el('alm-acoustic').value = inp.acoustic;
+    if (inp.area) $el('alm-area').value = inp.area;
+    if (inp.bLength) $el('alm-blength').value = inp.bLength;
+    OVERRIDES.alm = {};
+    if (q.line_items) q.line_items.forEach(l => { OVERRIDES.alm[l.id] = { mup: l.mup, comm: l.comm }; });
+    showTabByName('alm');
+    calcAlm();
+  } else if (calcId === 'timber') {
+    if (inp.species) $el('tmb-species').value = inp.species;
+    if (inp.finish) $el('tmb-finish').value = inp.finish;
+    if (inp.centres) $el('tmb-centres').value = inp.centres;
+    if (inp.tCentres) $el('tmb-tcentres').value = inp.tCentres;
+    if (inp.area) $el('tmb-area').value = inp.area;
+    if (inp.acoustic !== undefined) $el('tmb-acoustic').value = inp.acoustic;
+    OVERRIDES.timber = {};
+    if (q.line_items) q.line_items.forEach(l => { OVERRIDES.timber[l.id] = { mup: l.mup, comm: l.comm }; });
+    showTabByName('timber');
+    calcTimber();
+  }
+}
+
+function showTabByName(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    const names = ['two-piece','alm','timber','poly','soffit','quickclad','waffle','finishing','cc-quotes'];
+    t.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  $el('panel-' + name).classList.add('active');
 }
 
 // ====================================================
 // INIT
 // ====================================================
 document.addEventListener('DOMContentLoaded', () => {
-  $('hdr-date').textContent = new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
-  // Set explicit defaults
-  $('tp-size').value = '50x50';
-  $('tp-finish').value = 'te_te';
-  $('alm-size').value = '50x50';
-  $('alm-finish').value = 'te';
-  $('wf-module').value = '450x450';
-  $('sf-finish').value = 'te_over1200';
-  $('qc-batten').value = '18x30';
-  $('qc-finish').value = 'te_under1200';
+  $el('hdr-date').textContent = new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
+  try { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch(e) {}
   calcTwoPiece();
   buildFinishingTable();
 });
